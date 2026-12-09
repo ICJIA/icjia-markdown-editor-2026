@@ -23,7 +23,7 @@
  * @requires ~/utils/markdown/parser
  */
 
-import type Token from 'markdown-it/lib/token.mjs'
+import type { Token } from 'markdown-it'
 import { getMarkdownIt } from '~/utils/markdown/parser'
 
 /** One heading, as both the linter and the outline see it. */

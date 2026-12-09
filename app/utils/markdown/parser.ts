@@ -13,7 +13,7 @@
  * @module utils/markdown/parser
  */
 
-import MarkdownIt from 'markdown-it'
+import markdownit, { type MarkdownIt } from 'markdown-it'
 // @ts-expect-error - no type declarations available
 import footnote from 'markdown-it-footnote'
 import anchor from 'markdown-it-anchor'
@@ -82,7 +82,7 @@ hljs.registerLanguage('diff', langDiff)
  * @returns {MarkdownIt} Configured markdown-it instance
  */
 export function createMarkdownIt(): MarkdownIt {
-  const md = new MarkdownIt({
+  const md = markdownit({
     html: true,           // Enable raw HTML for embedding tables, etc.
     xhtmlOut: true,       // Use XHTML-compliant output
     breaks: true,         // Convert \n to <br>
@@ -91,7 +91,13 @@ export function createMarkdownIt(): MarkdownIt {
     // Note: syntax highlighting is handled by the custom fence renderer below,
     // which adds data-source-line for scroll sync and ARIA attributes for a11y.
   })
-  
+
+  // markdown-it 15 ships linkify-it 6, which stopped linking addresses typed
+  // without a scheme (`www.icjia.illinois.gov`, `example.com`). Turn that back
+  // on so drafts written before the upgrade render as they did. linkify-it 6's
+  // other change stays: a URL's `user:password@` part is no longer linked.
+  md.linkify.set({ fuzzyLink: true })
+
   // Add footnote support
   md.use(footnote)
   
@@ -137,7 +143,7 @@ export function createMarkdownIt(): MarkdownIt {
     const token = tokens[idx]
     if (token) {
       const href = token.attrGet('href')
-      if (href && (href.startsWith('http://') || href.startsWith('https://'))) {
+      if (typeof href === 'string' && (href.startsWith('http://') || href.startsWith('https://'))) {
         token.attrPush(['rel', 'noopener noreferrer'])
         token.attrPush(['target', '_blank'])
       }

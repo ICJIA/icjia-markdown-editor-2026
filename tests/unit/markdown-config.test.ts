@@ -4,6 +4,17 @@ import { createMarkdownIt, renderMarkdown, sanitizeStyleAttribute } from '~/util
 describe('createMarkdownIt', () => {
   const md = createMarkdownIt()
 
+  // linkify-it 6 (markdown-it 15) turned these off by default; the parser turns
+  // them back on so drafts written earlier render the same.
+  it('links addresses typed without a scheme', () => {
+    expect(md.render('www.icjia.illinois.gov')).toContain('<a href="http://www.icjia.illinois.gov"')
+    expect(md.render('see icjia.illinois.gov.')).toContain('<a href="http://icjia.illinois.gov"')
+  })
+
+  it('never puts the user:password part of a URL into a link', () => {
+    expect(md.render('http://user:pw@example.com')).not.toContain('pw@example.com"')
+  })
+
   it('renders headings', () => {
     const html = md.render('# Hello')
     expect(html).toContain('<h1')
