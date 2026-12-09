@@ -5,6 +5,17 @@ All notable changes to ICJIA Markdown Editor 2.0 will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.1] - 2026-12-09
+
+Clears every open Dependabot alert (19, eleven of them high). `yarn audit` now reports no advisories.
+
+### Security
+
+- **DOMPurify 3.4.17 → 3.5.1** (GHSA-hrxw-jjj6-2g2j, GHSA-qm7q-q8h9-jg8q). Both are `SAFE_FOR_TEMPLATES` bypasses; the editor does not use that mode, so it was not exposed, but this is the sanitizer every preview passes through and it should be current.
+- **KaTeX 0.16.47 → 0.19.1** (GHSA-238p-pmpm-9mq7), the one advisory in shipped code. `@traptitech/markdown-it-katex` still declares `katex ^0.16`, so a `resolutions` entry overrides it. The plugin only calls `renderToString`; 0.18 prefixed KaTeX's internal CSS classes and 0.19 routes missing-glyph warnings through `strict`, neither of which this editor depends on, and the stylesheet and fonts come from the same package as the markup.
+- **Nuxt 4.6.4 → 4.7.1**, which brings nitropack 2.14 and `@vercel/nft` 1.11.22.
+- **Build tooling pinned with `resolutions`:** `tar` 8.1.5 (ten advisories, nine high, via nitropack → `@vercel/nft` → `@mapbox/node-pre-gyp`, which still declares `tar ^7`), `minimatch` 11.0.12, `glob` 14.0.9, `terser` 5.51.4 and `esbuild` 0.28.2. None of these reach the browser; they run on a developer's machine and on the build server.
+
 ## [1.11.0] - 2026-11-10
 
 The four items that headed the roadmap after the 1.10.0 red/blue exercise: rendering off the main thread, a Content-Security-Policy that no longer permits inline script, the dependency advisories, and tests that run in a real browser, in CI.
