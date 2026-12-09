@@ -18,7 +18,10 @@ import { defineConfig, devices } from '@playwright/test'
  *
  *   PLAYWRIGHT_BASE_URL=https://deploy-preview-12--example.netlify.app yarn test:browser
  */
-const PORT = 4173
+// Not Vite's default preview port (4173): other projects on the same machine
+// use that one, and a test run that reached someone else's server would fail
+// in ways that look like a broken build. PLAYWRIGHT_PORT overrides it.
+const PORT = Number(process.env.PLAYWRIGHT_PORT ?? 4317)
 const REMOTE = process.env.PLAYWRIGHT_BASE_URL
 
 export default defineConfig({
@@ -39,6 +42,9 @@ export default defineConfig({
     : {
         command: `node scripts/serve-dist.mjs ${PORT}`,
         url: `http://localhost:${PORT}`,
-        reuseExistingServer: !process.env.CI,
+        // Always start our own server. Reusing whatever answers on the port
+        // is how a run once tested another project's app; if the port is
+        // taken, Playwright now stops with a clear error instead.
+        reuseExistingServer: false,
       },
 })
