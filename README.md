@@ -90,7 +90,7 @@ And it lets a visitor replay the attacks from the November 2026 red/blue exercis
 
 ### Prerequisites
 
-- Node.js 22.22.2+ or 24.15+ (24 recommended; it is what `.nvmrc` and the Netlify build use)
+- Node.js 22.22.2+, 24.15+ or 26+, not 25 (24 recommended; it is what `.nvmrc` and the Netlify build use)
 - Yarn 1.22.22+
 
 ### Installation

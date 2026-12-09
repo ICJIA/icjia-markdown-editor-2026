@@ -16,7 +16,7 @@ Major dependency upgrades, one at a time, each checked with lint, typecheck, the
 - **VueUse 14 → 15.** The removed APIs (`templateRef`, the old timer options) are not used; the auto-save debounce keeps its `debounce`/`maxWait` options.
 - **@nuxt/fonts 0.13 → 1.** The same sixteen faces, all self-hosted, now under `/_nuxt/fonts/` and WOFF2 only. A font that cannot be downloaded now fails the build instead of shipping without it.
 - **TypeScript 5.9 → 6.0, not 7.** TypeScript 7, the native compiler, no longer ships the JavaScript API that vue-tsc and typescript-eslint are built on: the typecheck cannot start and lint refuses it. 6.0 is the last JavaScript release and the bridge to 7.
-- **Node 22.22.2 / 24.15 or later.** jsdom 31 requires them, and Yarn refuses to install on anything older, so `engines` and the README now say so (was 22.19 / 24.11).
+- **Node 22.22.2+, 24.15+ or 26+.** jsdom 31 and Vitest 5 require them and exclude Node 25, and Yarn refuses to install on anything else, so `engines` and the README now say so (was 22.19 / 24.11).
 - **Vitest 4 → 5, jsdom 29 → 31, @nuxt/test-utils 3 → 4, @nuxt/devtools 3 → 4** (development only).
 - **The Vite deprecation warning for `css.devSourcemap` is gone.** Nuxt 4.7 still sets that option itself; a small Vite plugin in `nuxt.config.ts` moves Nuxt's value to `dev.sourcemap.css`.
 
