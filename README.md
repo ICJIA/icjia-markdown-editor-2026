@@ -11,7 +11,7 @@
 
 A modern, accessible markdown editor built with Nuxt 4 and CodeMirror 6. This is the **updated version** of the original ICJIA Markdown Editor, rebuilt from the ground up with modern web technologies. Full WCAG 2.1 AA compliance.
 
-"2.0" is the product generation, the rebuild that replaced the original editor. Releases of it are versioned separately; the current one is **1.11.0** (see the [changelog](./CHANGELOG.md)).
+"2.0" is the product generation, the rebuild that replaced the original editor. Releases of it are versioned separately; the current one is **1.11.1** (see the [changelog](./CHANGELOG.md)).
 
 **[Live Demo →](https://markdown.icjia.cloud)** · **[How it works, in plain language →](https://markdown.icjia.cloud/technical-details)**
 
@@ -345,13 +345,12 @@ backtracking in the app's own patterns; and cross-tab auto-save overwrites.
 - Drafts are kept in `localStorage`, unencrypted, in the browser profile they were written
   in. On a shared computer the next person to open the editor in that profile sees the
   draft.
-- `yarn audit` reports 11 advisories, all low or moderate, none high or critical (it was
-  185 before the 1.11.0 upgrade to Nuxt 4.6). All but one are in build and development
-  tooling that never reaches the browser (nitropack's `glob` and `deepmerge`, ESLint's
-  `minimatch`, a Windows-only `esbuild` dev-server issue) and have no fixed release in
-  range. The one in shipped code is KaTeX's low-severity advisory, which needs an
-  existing prototype pollution to matter and is fixed only in 0.18, a release the
-  markdown-it KaTeX plugin does not yet support. CI fails if a high or critical advisory
+- `yarn audit` reports no advisories (1.11.1). The last ones were cleared by upgrading
+  Nuxt to 4.7.1, DOMPurify to 3.5.1 and KaTeX to 0.19.1, and by pinning patched releases
+  of transitive build tooling (`tar` 8, `minimatch` 11, `glob` 14, `terser`, `esbuild`)
+  with `resolutions` in `package.json`. The markdown-it KaTeX plugin still declares
+  KaTeX `^0.16`, so the KaTeX resolution overrides it; the plugin only calls
+  `renderToString`, which 0.18 and 0.19 did not change. CI fails if a high or critical advisory
   appears in a runtime dependency.
 
 To report a vulnerability, open an issue on the repository, or contact ICJIA directly for
@@ -668,7 +667,7 @@ tests and CI that led this list after the November 2026 red/blue exercise shippe
 | Testing | **Run the browser tests in Firefox and WebKit as well**, and add a test that renders past the worker's time budget in a real browser | They run in Chromium only. The time budget itself is unit-tested against a fake worker; no real document slow enough to hit it is known since markdown-it 14.3.3. |
 | Accessibility | **Complete the manual VoiceOver/NVDA pass** | Automated checks cover the editor (`yarn test:a11y`) and the Technical Details page (browser tests); neither replaces listening to it. |
 | Features | Link and image insertion dialogs, a shortcuts reference, optional system colour-scheme detection, offline support (service worker), multiple named drafts, `.docx`/PDF export | The first two are listed as pending under Phase 4. |
-| Maintenance | **Move to KaTeX 0.18** once the markdown-it plugin supports it; lint for unused exports | Clears the last advisory in shipped code. |
+| Maintenance | **Drop the `resolutions` overrides** once nitropack, `@mapbox/node-pre-gyp`, `@nuxt/fonts` and the markdown-it KaTeX plugin ship the patched ranges themselves; lint for unused exports | The overrides force versions their dependents have not declared support for. |
 
 ## Development Progress
 
@@ -761,6 +760,7 @@ A phase-by-phase record of what has been built. For what changed in each release
 |   ✅   | 1.10.0 — Technical Details page (`/technical-details`)                   |
 |   ✅   | 1.11.0 — Web Worker rendering with a time budget; recovery mode (`/?recover`) |
 |   ✅   | 1.11.0 — hash-based CSP (no `'unsafe-inline'` scripts); CI and browser tests |
+|   ✅   | 1.11.1 — all Dependabot advisories cleared; `yarn audit` reports none       |
 |   ⬜   | Screen reader testing (VoiceOver, NVDA)                                 |
 |   ⬜   | Keyboard navigation refinement                                          |
 |   ⬜   | Help modal with shortcuts reference                                     |
