@@ -5,6 +5,24 @@ All notable changes to ICJIA Markdown Editor 2.0 will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.2] - 2026-12-09
+
+Major dependency upgrades, one at a time, each checked with lint, typecheck, the unit tests, a production build and the browser tests before the next.
+
+### Changed
+
+- **markdown-it 14 → 15, markdown-it-anchor 9 → 10.** markdown-it 15 ships linkify-it 6, which stopped auto-linking addresses typed without a scheme (`www.icjia.illinois.gov`, `example.com`). The parser turns that back on, so drafts written earlier render as they did. linkify-it 6's other change is kept: the `user:password@` part of a URL is no longer made part of a link. Unit tests pin both. Rendering the tutorial and an edge-case corpus — dangerous URL schemes, entities, raw HTML, footnotes, KaTeX, heading anchors — through the parser and the sanitizer gives identical HTML before and after, except that inline code is now kept in image alt text (``![alt `code`](i.png)`` used to drop it). markdown-it now bundles its own types, so `@types/markdown-it` is gone.
+- **vue-router 4 → 5.** Nuxt 4.7 already depended on 5; the app's own `^4` entry hoisted 4.x to the top level, so vue-tsc could not find the Volar plugin Nuxt configures and warned on every typecheck and build. The app never navigates by route name, so v5's stricter named-route handling does not apply.
+- **VueUse 14 → 15.** The removed APIs (`templateRef`, the old timer options) are not used; the auto-save debounce keeps its `debounce`/`maxWait` options.
+- **@nuxt/fonts 0.13 → 1.** The same sixteen faces, all self-hosted, now under `/_nuxt/fonts/` and WOFF2 only. A font that cannot be downloaded now fails the build instead of shipping without it.
+- **TypeScript 5.9 → 6.0, not 7.** TypeScript 7, the native compiler, no longer ships the JavaScript API that vue-tsc and typescript-eslint are built on: the typecheck cannot start and lint refuses it. 6.0 is the last JavaScript release and the bridge to 7.
+- **Vitest 4 → 5, jsdom 29 → 31, @nuxt/test-utils 3 → 4, @nuxt/devtools 3 → 4** (development only).
+- **The Vite deprecation warning for `css.devSourcemap` is gone.** Nuxt 4.7 still sets that option itself; a small Vite plugin in `nuxt.config.ts` moves Nuxt's value to `dev.sourcemap.css`.
+
+### Fixed
+
+- **The browser tests could test another project.** They served `dist/` on port 4173, Vite's default preview port, and reused any server already listening there. With another project's server on that port, 37 of 38 tests failed in a way that looked like a broken build. They now use port 4317 (`PLAYWRIGHT_PORT` overrides it) and always start their own server.
+
 ## [1.11.1] - 2026-12-09
 
 Clears every open Dependabot alert (19, eleven of them high). `yarn audit` now reports no advisories.

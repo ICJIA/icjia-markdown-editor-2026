@@ -11,7 +11,7 @@
 
 A modern, accessible markdown editor built with Nuxt 4 and CodeMirror 6. This is the **updated version** of the original ICJIA Markdown Editor, rebuilt from the ground up with modern web technologies. Full WCAG 2.1 AA compliance.
 
-"2.0" is the product generation, the rebuild that replaced the original editor. Releases of it are versioned separately; the current one is **1.11.1** (see the [changelog](./CHANGELOG.md)).
+"2.0" is the product generation, the rebuild that replaced the original editor. Releases of it are versioned separately; the current one is **1.11.2** (see the [changelog](./CHANGELOG.md)).
 
 **[Live Demo →](https://markdown.icjia.cloud)** · **[How it works, in plain language →](https://markdown.icjia.cloud/technical-details)**
 
@@ -129,7 +129,9 @@ yarn test:a11y       # show the last saved results (a fresh audit only if none a
 headers Netlify sends, so the Content-Security-Policy, the render worker and a real CSS
 engine are all part of what is tested. It replays the red/blue attacks, checks that the
 saved draft survives a tutorial reset, exercises recovery mode and the HTML export, and
-runs axe-core on the Technical Details page. `yarn serve:dist` starts that server on its
+runs axe-core on the Technical Details page. The suite starts its own server on port
+4317 (`PLAYWRIGHT_PORT` changes it) and never reuses one already running, so a taken port
+stops the run instead of testing some other app. `yarn serve:dist` starts that server on its
 own, which is the honest way to preview a build: `npx serve dist` sends no security
 headers, so a page can work there and be broken in production by its own policy.
 
@@ -761,6 +763,7 @@ A phase-by-phase record of what has been built. For what changed in each release
 |   ✅   | 1.11.0 — Web Worker rendering with a time budget; recovery mode (`/?recover`) |
 |   ✅   | 1.11.0 — hash-based CSP (no `'unsafe-inline'` scripts); CI and browser tests |
 |   ✅   | 1.11.1 — all Dependabot advisories cleared; `yarn audit` reports none       |
+|   ✅   | 1.11.2 — major dependency upgrades: markdown-it 15, VueUse 15, vue-router 5, Vitest 5, TypeScript 6 |
 |   ⬜   | Screen reader testing (VoiceOver, NVDA)                                 |
 |   ⬜   | Keyboard navigation refinement                                          |
 |   ⬜   | Help modal with shortcuts reference                                     |
