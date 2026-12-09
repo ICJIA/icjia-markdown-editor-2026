@@ -118,10 +118,27 @@ export default defineNuxtConfig({
     server: false,
   },
 
+  // Nuxt's Vite builder (4.7.1) still sets `css.devSourcemap` itself, from
+  // `sourcemap.client` / `sourcemap.server`, and Vite 8 warns on every build
+  // that the option is deprecated in favour of `dev.sourcemap.css`. This moves
+  // the value Nuxt chose to the new option. Vite checks for the old one only
+  // after plugin `config` hooks have run, so the warning goes away and dev CSS
+  // source maps behave as before. Drop this once Nuxt sets the new option.
   vite: {
-    css: {
-      devSourcemap: true,
-    },
+    plugins: [
+      {
+        name: 'icjia:css-dev-sourcemap',
+        config(config) {
+          const css = config.css as { devSourcemap?: boolean } | undefined
+          if (css?.devSourcemap === undefined) return
+          const enabled = css.devSourcemap
+          delete css.devSourcemap
+          const dev = (config.dev ??= {})
+          const current = typeof dev.sourcemap === 'object' ? dev.sourcemap : { js: dev.sourcemap ?? true }
+          dev.sourcemap = { ...current, css: enabled }
+        },
+      },
+    ],
   },
 
   // Ensure proper SSG behavior
