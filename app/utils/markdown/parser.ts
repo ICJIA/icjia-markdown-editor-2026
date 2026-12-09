@@ -81,6 +81,18 @@ hljs.registerLanguage('diff', langDiff)
  * 
  * @returns {MarkdownIt} Configured markdown-it instance
  */
+/**
+ * Whether text that directly follows an auto-detected link carries on the URL,
+ * meaning the link was cut short. Anything but whitespace, closing brackets,
+ * quotes, dashes and sentence punctuation (Latin or CJK) continues it, and so does
+ * sentence punctuation that is itself followed by more URL (`:pw@host`).
+ */
+const ENDS_LINK = `\\s'")\\]}><.,;:!?’”»–—…，。、；：！？`
+const CONTINUES_URL = new RegExp(`^(?:[^${ENDS_LINK}]|[.,;:!?][^${ENDS_LINK}])`, 'u')
+function continuesUrl(text: string): boolean {
+  return CONTINUES_URL.test(text)
+}
+
 export function createMarkdownIt(): MarkdownIt {
   const md = markdownit({
     html: true,           // Enable raw HTML for embedding tables, etc.
@@ -97,6 +109,29 @@ export function createMarkdownIt(): MarkdownIt {
   // on so drafts written before the upgrade render as they did. linkify-it 6's
   // other change stays: a URL's `user:password@` part is no longer linked.
   md.linkify.set({ fuzzyLink: true })
+
+  // …but linkify-it 6 then links only the part before it: `http://user:pw@host`
+  // becomes a link to `http://user`, and a URL past its 10,000-character limit
+  // becomes a link to its first 10,000 characters. Both point somewhere the
+  // author never wrote. A link that stops mid-URL is followed directly by more
+  // URL; one that ends properly is followed by nothing, whitespace, closing
+  // punctuation or markdown markup (which is its own token, not text). Such a
+  // partial link is put back as plain text.
+  md.core.ruler.after('linkify', 'drop_partial_links', (state) => {
+    for (const block of state.tokens) {
+      const children = block.children
+      if (block.type !== 'inline' || !children) continue
+      for (let i = 0; i < children.length; i++) {
+        if (children[i]?.type !== 'link_open' || children[i]?.markup !== 'linkify') continue
+        const close = children.findIndex((t, j) => j > i && t.type === 'link_close')
+        const after = children[close + 1]
+        if (close < 0 || after?.type !== 'text' || !continuesUrl(after.content)) continue
+        const text = new state.Token('text', '', 0)
+        text.content = children.slice(i + 1, close).map((t) => t.content).join('')
+        children.splice(i, close - i + 1, text)
+      }
+    }
+  })
 
   // Add footnote support
   md.use(footnote)

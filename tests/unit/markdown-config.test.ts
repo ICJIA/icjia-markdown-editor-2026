@@ -11,8 +11,29 @@ describe('createMarkdownIt', () => {
     expect(md.render('see icjia.illinois.gov.')).toContain('<a href="http://icjia.illinois.gov"')
   })
 
-  it('never puts the user:password part of a URL into a link', () => {
-    expect(md.render('http://user:pw@example.com')).not.toContain('pw@example.com"')
+  // linkify-it 6 links only the part of these before the userinfo or the
+  // 10,000-character limit, which points somewhere the author never wrote.
+  it('leaves a URL with user:password or user@ unlinked instead of linking a fragment', () => {
+    expect(md.renderInline('http://user:pw@example.com')).toBe('http://user:pw@example.com')
+    expect(md.renderInline('see http://user@example.com/x now')).toBe('see http://user@example.com/x now')
+  })
+
+  it('leaves a URL past the length limit unlinked instead of linking its start', () => {
+    const url = 'https://example.com/' + 'a'.repeat(10_001)
+    expect(md.renderInline(url)).toBe(url)
+  })
+
+  it.each([
+    ['(https://x.com).', '(<a href="https://x.com">https://x.com</a>).'],
+    ['**https://x.com**', '<strong><a href="https://x.com">https://x.com</a></strong>'],
+    ['https://x.com, then', '<a href="https://x.com">https://x.com</a>, then'],
+    ['https://x.com，参见', '<a href="https://x.com">https://x.com</a>，参见'],
+    ['visit www.x.gov.', 'visit <a href="http://www.x.gov">www.x.gov</a>.'],
+    ['mail me@x.org!', 'mail <a href="mailto:me@x.org">me@x.org</a>!'],
+  ])('still links a complete address: %s', (input, expected) => {
+    // rel/target on external links is covered by its own test below.
+    const html = md.renderInline(input).replaceAll(' rel="noopener noreferrer" target="_blank"', '')
+    expect(html).toBe(expected)
   })
 
   it('renders headings', () => {

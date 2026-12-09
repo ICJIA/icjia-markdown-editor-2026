@@ -90,7 +90,7 @@ And it lets a visitor replay the attacks from the November 2026 red/blue exercis
 
 ### Prerequisites
 
-- Node.js 22.19+ or 24.11+ (24 recommended; it is what `.nvmrc` and the Netlify build use)
+- Node.js 22.22.2+ or 24.15+ (24 recommended; it is what `.nvmrc` and the Netlify build use)
 - Yarn 1.22.22+
 
 ### Installation
@@ -131,7 +131,9 @@ engine are all part of what is tested. It replays the red/blue attacks, checks t
 saved draft survives a tutorial reset, exercises recovery mode and the HTML export, and
 runs axe-core on the Technical Details page. The suite starts its own server on port
 4317 (`PLAYWRIGHT_PORT` changes it) and never reuses one already running, so a taken port
-stops the run instead of testing some other app. `yarn serve:dist` starts that server on its
+stops the run instead of testing some other app. The exception is `PLAYWRIGHT_BASE_URL`:
+set it and no local server starts at all, and the suite tests that deployed site instead
+of `dist/` (see `playwright.config.ts`). `yarn serve:dist` starts that server on its
 own, which is the honest way to preview a build: `npx serve dist` sends no security
 headers, so a page can work there and be broken in production by its own policy.
 
