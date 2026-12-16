@@ -51,6 +51,7 @@ export function useExport() {
   })
 
   const { content, setContent } = useEditor()
+  const { confirmReplace, hasPreviousDraft } = useDraftBackup()
   const { announce } = useAccessibility()
   
   /**
@@ -277,8 +278,15 @@ export function useExport() {
 
         try {
           const text = await file.text()
+          // The current document is kept as the previous draft first.
+          if (!confirmReplace()) {
+            resolve(false)
+            return
+          }
           setContent(text)
-          announce(`Loaded ${file.name}`)
+          announce(hasPreviousDraft.value
+            ? `Loaded ${file.name}. Your previous draft was kept; use the Previous draft button in the status bar to get it back.`
+            : `Loaded ${file.name}`)
           resolve(true)
         } catch (err) {
           console.error('Failed to read file:', err)

@@ -9,6 +9,7 @@ const { wordCount } = useMarkdown()
 const { isTableBuilderOpen, closeTableBuilder } = useTableBuilderModal()
 const { insertText, resetContent, isShowingDefaultContent, startEditing } = useEditor()
 const { announce } = useAccessibility()
+const { hasPreviousDraft, confirmReplace, restorePreviousDraft } = useDraftBackup()
 
 // Inject tour functions from parent
 const startTour = inject<() => void>('startTour', () => {})
@@ -24,10 +25,13 @@ function handleStartTour() {
 /**
  * Handle reset button click with confirmation
  * Resets editor to tutorial content and shows the welcome tour again.
- * Note: The user's auto-saved content is preserved in localStorage.
+ * The author's draft is kept, both as the saved draft and as the previous draft,
+ * and saved first so that neither misses the last few keystrokes.
  */
 function handleReset() {
-  if (confirm('Reset to markdown tutorial?\n\nThis will show the tutorial content and restart the onboarding tour.\n\nYour auto-saved draft is kept until you edit the tutorial. Reload the page to restore it.')) {
+  if (confirm('Reset to markdown tutorial?\n\nThis will show the tutorial content and restart the onboarding tour.\n\nYour draft is kept. Reload the page or use "Previous draft" in the status bar to get it back.')) {
+    save()
+    if (!confirmReplace()) return
     resetContent()
     resetTour()
     announce('Content reset to markdown tutorial. Welcome tour will appear.')
@@ -38,6 +42,7 @@ function handleReset() {
  * Handle start editing button click - clears default content
  */
 function handleStartEditing() {
+  if (!confirmReplace()) return
   startEditing()
   announce('Editor cleared. Ready to start writing.')
 }
@@ -49,7 +54,7 @@ function handleTableInsert(markdown: string) {
 }
 
 // Initialize auto-save functionality (still needed for the feature, but status shown in header)
-useAutoSave()
+const { save } = useAutoSave()
 
 // Initialize scroll synchronization
 const { init: initScrollSync, syncToCursor } = useScrollSync()
@@ -215,6 +220,21 @@ function setupScrollSync(): void {
         </span>
       </div>
       <div class="status-right">
+        <UTooltip
+          v-if="hasPreviousDraft"
+          text="Bring back the draft you had before this one; the two swap places"
+          :content="{ side: 'top', sideOffset: 8, avoidCollisions: true }"
+        >
+          <button
+            type="button"
+            class="reset-button"
+            aria-label="Previous draft: bring back the draft you had before this one"
+            @click="restorePreviousDraft"
+          >
+            <UIcon name="i-heroicons-clock" class="reset-icon" />
+            <span class="previous-text">Previous draft</span>
+          </button>
+        </UTooltip>
         <OutlinePanel />
         <HeadingIssuesPanel />
         <UTooltip
@@ -612,6 +632,16 @@ function setupScrollSync(): void {
 
 @media (max-width: 1279px) {
   .how-text {
+    display: none;
+  }
+}
+
+.previous-text {
+  white-space: nowrap;
+}
+
+@media (max-width: 1279px) {
+  .previous-text {
     display: none;
   }
 }

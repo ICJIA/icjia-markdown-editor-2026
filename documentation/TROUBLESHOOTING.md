@@ -85,11 +85,17 @@ In recovery mode the saved draft is not opened and not rendered, and nothing is 
 a draft that is stopping the editor from working cannot stop you getting it back. A banner
 at the top offers three choices: **Download the draft** (writes the stored text straight
 to `recovered-draft.md`), **Open it in the editor** (leaves recovery mode and loads it
-normally), or **Delete the draft**.
+normally), or **Delete the draft** (which also deletes any previous draft).
 
 Since 1.11.0 the preview is prepared in a background worker with a time limit, so a slow
 document should pause the preview ("Preview paused") rather than the editor. Recovery mode
 is the fallback for anything that gets past that.
+
+### I Opened a File and My Draft Is Gone
+
+Click **Previous draft** (the clock icon) in the status bar. Opening a file, or clearing
+the tutorial with **Start Editing**, keeps the document it replaces, and the button swaps
+the two. It works after a reload too. One previous draft is kept per browser.
 
 ### "Preview paused"
 

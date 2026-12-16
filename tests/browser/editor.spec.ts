@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import type { Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { test, expect, openEditorWith, seedDraft, storedDraft } from './helpers'
 
@@ -80,6 +81,149 @@ test.describe('the saved draft', () => {
     await page.keyboard.type('More.')
     await expect.poll(() => storedDraft(page), { timeout: 8000 }).toContain('More.')
   })
+})
+
+test.describe('the previous draft', () => {
+  const OTHER = '# Some other file\n'
+
+  async function openFile(page: Page, text: string): Promise<void> {
+    await page.locator('.cm-content').click()
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      page.keyboard.press('ControlOrMeta+o'),
+    ])
+    await chooser.setFiles({ name: 'other.md', mimeType: 'text/markdown', buffer: Buffer.from(text) })
+  }
+
+  test('can be brought back after opening a file, even after a reload, and swaps rather than discards', async ({ page }) => {
+    await openEditorWith(page, DRAFT)
+    const restore = page.getByRole('button', { name: /^Previous draft/ })
+    await expect(page.locator('.preview-content h1')).toHaveText('My irreplaceable report')
+    await expect(restore).toHaveCount(0)
+
+    await openFile(page, OTHER)
+    await expect.poll(() => storedDraft(page), { timeout: 8000 }).toBe(OTHER)
+    await page.reload()
+    await expect(page.locator('.preview-content h1')).toHaveText('Some other file')
+
+    await restore.click()
+    await expect(page.locator('.preview-content h1')).toHaveText('My irreplaceable report')
+    await expect.poll(() => storedDraft(page), { timeout: 8000 }).toBe(DRAFT)
+
+    await restore.click()
+    await expect(page.locator('.preview-content h1')).toHaveText('Some other file')
+  })
+
+  test('can be brought back after the tutorial and "Start Editing"', async ({ page }) => {
+    await openEditorWith(page, DRAFT)
+    await page.locator('.cm-content').click()
+    await page.keyboard.press('ControlOrMeta+End')
+    // Not yet saved when the tutorial replaces it.
+    await page.keyboard.type('Last words.')
+    page.on('dialog', dialog => dialog.accept())
+    await page.locator('[data-tour="reset"]').click()
+    // The welcome dialog reopens over the page.
+    await page.locator('.welcome-header').waitFor()
+    await page.keyboard.press('Escape')
+    await page.locator('.start-editing-button').click()
+    await expect.poll(() => storedDraft(page), { timeout: 8000 }).toContain('Enter your markdown here.')
+
+    await page.getByRole('button', { name: /^Previous draft/ }).click()
+    await expect.poll(() => storedDraft(page), { timeout: 8000 }).toBe(`${DRAFT}Last words.`)
+  })
+
+  /** Makes writes to the matching storage keys fail, as a full quota does. */
+  async function fillStorage(page: Page, keyPart: string): Promise<void> {
+    await page.evaluate((keyPart) => {
+      const original = Storage.prototype.setItem
+      Storage.prototype.setItem = function (key: string, value: string) {
+        if (key.includes(keyPart)) throw new DOMException('full', 'QuotaExceededError')
+        original.call(this, key, value)
+      }
+    }, keyPart)
+  }
+
+  for (const action of ['opening a file', 'showing the tutorial']) {
+    test(`asks first when the browser has no room to keep it: ${action}`, async ({ page }) => {
+      await openEditorWith(page, DRAFT)
+      await fillStorage(page, 'icjia-markdown-editor')
+      let asked = ''
+      page.on('dialog', (dialog) => {
+        if (dialog.message().startsWith('Reset')) return dialog.accept()
+        asked = dialog.message()
+        return dialog.dismiss()
+      })
+      if (action === 'opening a file') await openFile(page, OTHER)
+      else await page.locator('[data-tour="reset"]').click()
+      await expect.poll(() => asked).toContain('could not be kept')
+      await expect(page.locator('.preview-content h1')).toHaveText('My irreplaceable report')
+    })
+  }
+
+  test('is in storage as the saved draft the moment it is restored', async ({ page }) => {
+    await openEditorWith(page, DRAFT)
+    await openFile(page, OTHER)
+    // Read in the same task as the click, before auto-save can have run.
+    const saved = await page.evaluate(async () => {
+      const button = () => document.querySelector<HTMLElement>('[aria-label^="Previous draft"]')
+      while (!button()) await new Promise(resolve => setTimeout(resolve, 20))
+      button()!.click()
+      return JSON.parse(localStorage.getItem('icjia-markdown-editor-autosave')!).content
+    })
+    expect(saved).toBe(DRAFT)
+  })
+
+  test('shows up in another open tab', async ({ page, context }) => {
+    await openEditorWith(page, DRAFT)
+    const other = await context.newPage()
+    await other.goto('/')
+    await other.locator('.preview-content h1').waitFor()
+    await openFile(page, OTHER)
+    await expect(other.getByRole('button', { name: /^Previous draft/ })).toHaveCount(1)
+    // The other tab follows the save, and can bring the draft back itself.
+    await expect(other.locator('.preview-content h1')).toHaveText('Some other file', { timeout: 8000 })
+    await other.getByRole('button', { name: /^Previous draft/ }).click()
+    await expect(other.locator('.preview-content h1')).toHaveText('My irreplaceable report')
+  })
+
+  test('is deleted along with the draft in recovery mode', async ({ page }) => {
+    await openEditorWith(page, DRAFT)
+    await openFile(page, OTHER)
+    await expect.poll(() => storedDraft(page), { timeout: 8000 }).toBe(OTHER)
+    await page.goto('/?recover')
+    page.on('dialog', dialog => dialog.accept())
+    await page.getByRole('button', { name: 'Delete the draft' }).click()
+    await expect(page.locator('.recovery')).toHaveCount(0)
+    expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('irreplaceable')
+  })
+
+  for (const width of [375, 768, 1024, 1280, 1440]) {
+    test(`button fits the status bar at ${width}px, with no axe-core violations at AAA`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 })
+      await openEditorWith(page, DRAFT)
+      await openFile(page, OTHER)
+      await page.getByRole('button', { name: /^Previous draft/ }).waitFor()
+      const overflow = await page.locator('.status-bar').evaluate(bar => bar.scrollWidth - bar.clientWidth)
+      expect(overflow).toBeLessThanOrEqual(0)
+      const { violations } = await new AxeBuilder({ page }).include('.status-bar').withTags(WCAG_AAA).analyze()
+      expect(violations.map(v => v.id)).toEqual([])
+    })
+  }
+})
+
+test('bold is a toggle, from the toolbar and from the keyboard', async ({ page }) => {
+  await openEditorWith(page, 'word')
+  await page.locator('.cm-content').click()
+  await page.keyboard.press('ControlOrMeta+A')
+  const bold = page.getByRole('button', { name: /^Bold/ })
+  await bold.click()
+  await expect(page.locator('.cm-content')).toHaveText('**word**')
+  await bold.click()
+  await expect(page.locator('.cm-content')).toHaveText('word')
+  await page.keyboard.press('ControlOrMeta+b')
+  await expect(page.locator('.cm-content')).toHaveText('**word**')
+  await page.keyboard.press('ControlOrMeta+b')
+  await expect(page.locator('.cm-content')).toHaveText('word')
 })
 
 test.describe('recovery mode', () => {

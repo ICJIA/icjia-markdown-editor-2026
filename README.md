@@ -11,7 +11,7 @@
 
 A modern, accessible markdown editor built with Nuxt 4 and CodeMirror 6. This is the **updated version** of the original ICJIA Markdown Editor, rebuilt from the ground up with modern web technologies. Full WCAG 2.1 AA compliance.
 
-"2.0" is the product generation, the rebuild that replaced the original editor. Releases of it are versioned separately; the current one is **1.11.2** (see the [changelog](./CHANGELOG.md)).
+"2.0" is the product generation, the rebuild that replaced the original editor. Releases of it are versioned separately; the current one is **1.12.0** (see the [changelog](./CHANGELOG.md)).
 
 **[Live Demo →](https://markdown.icjia.cloud)** · **[How it works, in plain language →](https://markdown.icjia.cloud/technical-details)**
 
@@ -72,6 +72,7 @@ And it lets a visitor replay the attacks from the November 2026 red/blue exercis
 ### Keeping and sharing your work
 
 - **Auto-save** to this browser's storage a couple of seconds after you pause typing, with a 30-second safety interval and a live countdown in the header
+- **Previous draft** - opening a file, or clearing the tutorial to start afresh, keeps the document it replaces; a status-bar button brings it back, swapping the two
 - **Recovery mode** - open the editor as `/?recover` and the saved draft is neither opened nor rendered, and nothing is saved; a banner lets you download the draft, open it normally, or delete it. The way back in if a draft ever stops the editor from loading
 - **Open** an existing `.md`, `.markdown` or `.txt` file (up to 10 MB)
 - **Export** - copy as Markdown or HTML, or download either. The toolbar asks for a filename; ⌘/Ctrl+S saves straight to `document.md`. HTML downloads are self-contained: every stylesheet, and KaTeX's fonts when the document contains math, is embedded, so the file renders correctly offline and fetches nothing from a CDN
@@ -128,7 +129,7 @@ yarn test:a11y       # show the last saved results (a fresh audit only if none a
 `yarn test:browser` runs against `dist/`, served by `scripts/serve-dist.mjs` with the same
 headers Netlify sends, so the Content-Security-Policy, the render worker and a real CSS
 engine are all part of what is tested. It replays the red/blue attacks, checks that the
-saved draft survives a tutorial reset, exercises recovery mode and the HTML export, and
+saved draft survives a tutorial reset and that a replaced draft can be brought back, exercises recovery mode and the HTML export, and
 runs axe-core on the Technical Details page. The suite starts its own server on port
 4317 (`PLAYWRIGHT_PORT` changes it) and never reuses one already running, so a taken port
 stops the run instead of testing some other app. The exception is `PLAYWRIGHT_BASE_URL`:
@@ -346,7 +347,7 @@ backtracking in the app's own patterns; and cross-tab auto-save overwrites.
   that message is the policy refusing a handler the sanitizer was already removing.
 - Copy HTML and Download HTML still render on the main thread. They are one-off actions
   the author asks for, but on a document that pauses the preview they will be slow.
-- Drafts are kept in `localStorage`, unencrypted, in the browser profile they were written
+- Drafts, including the previous draft, are kept in `localStorage`, unencrypted, in the browser profile they were written
   in. On a shared computer the next person to open the editor in that profile sees the
   draft.
 - `yarn audit` reports no advisories (1.11.1). The last ones were cleared by upgrading
@@ -575,6 +576,7 @@ icjia-markdown-editor-2026/
 │   ├── composables/        # Vue composables (fully documented with JSDoc)
 │   │   ├── useAccessibility.ts   # Screen reader announcements
 │   │   ├── useAutoSave.ts        # localStorage persistence
+│   │   ├── useDraftBackup.ts     # Keeps the draft that was last replaced
 │   │   ├── useConversionToolsModal.ts # Conversion tools modal state
 │   │   ├── useDownloadModal.ts   # Download filename modal state
 │   │   ├── useEditor.ts          # Editor state and text manipulation
@@ -766,6 +768,7 @@ A phase-by-phase record of what has been built. For what changed in each release
 |   ✅   | 1.11.0 — hash-based CSP (no `'unsafe-inline'` scripts); CI and browser tests |
 |   ✅   | 1.11.1 — all Dependabot advisories cleared; `yarn audit` reports none       |
 |   ✅   | 1.11.2 — major dependency upgrades: markdown-it 15, VueUse 15, vue-router 5, Vitest 5, TypeScript 6 |
+|   ✅   | 1.12.0 — a replaced draft is kept and can be brought back; Bold, Italic and Inline Code toggle |
 |   ⬜   | Screen reader testing (VoiceOver, NVDA)                                 |
 |   ⬜   | Keyboard navigation refinement                                          |
 |   ⬜   | Help modal with shortcuts reference                                     |

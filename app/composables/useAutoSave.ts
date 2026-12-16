@@ -37,7 +37,9 @@
  */
 
 import {
+  AUTOSAVE_KEY,
   AUTOSAVE_VERSION,
+  PREVIOUS_DRAFT_KEY,
   parseSavedRecord,
   isDestructiveSave,
   isTutorialOverwrite,
@@ -45,12 +47,6 @@ import {
   secondsUntilNextSave,
   type SavedRecord,
 } from '~/utils/autosave'
-
-/**
- * LocalStorage key for persisting editor content.
- * @constant {string}
- */
-const STORAGE_KEY = 'icjia-markdown-editor-autosave'
 
 /**
  * Interval for safety-net automatic saves in milliseconds (30 seconds).
@@ -220,7 +216,7 @@ export function useAutoSave() {
       // the next load has nothing to restore.
       // The same goes for the tutorial: showing it must not cost the author
       // the draft the reset dialog has just told them is safe.
-      const stored = parseSavedRecord(localStorage.getItem(STORAGE_KEY))
+      const stored = parseSavedRecord(localStorage.getItem(AUTOSAVE_KEY))
       if (
         isDestructiveSave(content.value, stored)
         || isTutorialOverwrite(content.value, getDefaultContent(), stored)
@@ -235,7 +231,7 @@ export function useAutoSave() {
         savedAt: Date.now(),
         version: AUTOSAVE_VERSION,
       }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+      localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(data))
       lastSavedContent.value = content.value
       lastSaveTime.value = Date.now()
 
@@ -281,7 +277,7 @@ export function useAutoSave() {
     if (!storageAvailable.value) return false
 
     try {
-      const record = parseSavedRecord(localStorage.getItem(STORAGE_KEY))
+      const record = parseSavedRecord(localStorage.getItem(AUTOSAVE_KEY))
       if (!record || !record.content) return false
 
       setContent(record.content, true)
@@ -306,7 +302,7 @@ export function useAutoSave() {
     if (!storageAvailable.value) return false
 
     try {
-      const record = parseSavedRecord(localStorage.getItem(STORAGE_KEY))
+      const record = parseSavedRecord(localStorage.getItem(AUTOSAVE_KEY))
       return record !== null && record.content.trim().length > 0
     } catch {
       return false
@@ -323,7 +319,7 @@ export function useAutoSave() {
     if (!storageAvailable.value) return null
 
     try {
-      const record = parseSavedRecord(localStorage.getItem(STORAGE_KEY))
+      const record = parseSavedRecord(localStorage.getItem(AUTOSAVE_KEY))
       if (!record || !record.content) return null
 
       return {
@@ -343,7 +339,7 @@ export function useAutoSave() {
    */
   function getSavedDraft(): SavedRecord | null {
     try {
-      const record = parseSavedRecord(localStorage.getItem(STORAGE_KEY))
+      const record = parseSavedRecord(localStorage.getItem(AUTOSAVE_KEY))
       return record && record.content.trim() ? record : null
     } catch {
       return null
@@ -351,7 +347,8 @@ export function useAutoSave() {
   }
 
   /**
-   * Clears all saved content from localStorage.
+   * Clears all saved content from localStorage, the previous draft included:
+   * someone deleting their draft on a shared computer means all of it.
    * Resets the lastSaveTime to null.
    *
    * @returns {void}
@@ -360,7 +357,8 @@ export function useAutoSave() {
     if (!storageAvailable.value) return
 
     try {
-      localStorage.removeItem(STORAGE_KEY)
+      localStorage.removeItem(AUTOSAVE_KEY)
+      localStorage.removeItem(PREVIOUS_DRAFT_KEY)
       lastSaveTime.value = null
     } catch (e) {
       console.error('Clear storage failed:', e)
@@ -510,7 +508,7 @@ export function useAutoSave() {
     // Both tabs write the same key, so without this the last writer silently
     // wins and the other tab's document is gone on its next save.
     registeredStorageHandler = (event: StorageEvent) => {
-      if (event.key !== STORAGE_KEY) return
+      if (event.key !== AUTOSAVE_KEY) return
       const incoming = parseSavedRecord(event.newValue)
       if (!shouldAdoptExternalSave(incoming, {
         content: content.value,
