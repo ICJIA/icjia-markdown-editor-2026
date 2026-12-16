@@ -379,7 +379,7 @@ const mobileMenuSections = [
       <ToolbarButton 
         icon="i-heroicons-chat-bubble-bottom-center-text" 
         label="Block quote" 
-        shortcut="Mod+Q"
+        shortcut="Mod+Shift+9"
         @click="handleQuote" 
       />
       <ToolbarButton 

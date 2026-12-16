@@ -35,10 +35,21 @@
  * @returns {Readonly<Ref<boolean>>} returns.copyMarkdownSuccess - Markdown copy succeeded
  * @returns {Readonly<Ref<boolean>>} returns.copyHtmlSuccess - HTML copy succeeded
  * @returns {Readonly<Ref<boolean>>} returns.isUploading - File upload in progress
+ * @returns {Ref<OpenFileError | null>} returns.openFileError - Why the last file was not opened
  */
 
 import { renderMarkdown } from '~/utils/markdown/config'
 import { wrapHtmlDocument } from '~/utils/export/html-template'
+
+/** Largest file that can be opened. */
+const MAX_FILE_SIZE_MB = 10
+const BYTES_PER_MB = 1024 * 1024
+
+/** Why the last file was not opened, shown by FileErrorBanner. */
+export interface OpenFileError {
+  title: string
+  description: string
+}
 
 export function useExport() {
   let copyStatusTimeout: ReturnType<typeof setTimeout> | null = null
@@ -60,6 +71,9 @@ export function useExport() {
    */
   const copyStatusMessage = useState<string>('copy-status-message', () => '')
   
+  /** Shared, so the banner shows failures from the toolbar and the shortcut alike. */
+  const openFileError = useState<OpenFileError | null>('open-file-error', () => null)
+
   /**
    * Flag indicating markdown copy is in progress.
    * @type {Ref<boolean>}
@@ -244,7 +258,7 @@ export function useExport() {
   /**
    * Opens a file picker and loads the selected markdown file into the editor.
    * Accepts .md, .markdown, and .txt files.
-   * Announces success or failure to screen readers.
+   * Announces success to screen readers; shows a message if the file cannot be opened.
    * 
    * @returns {Promise<boolean>} Resolves with true on success, false on cancel or error
    */
@@ -267,9 +281,16 @@ export function useExport() {
           return
         }
 
-        const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10 MB
-        if (file.size > MAX_FILE_SIZE) {
-          announce('File is too large. Maximum size is 10 MB.')
+        // Only now: cancelling the picker leaves an earlier message in place.
+        openFileError.value = null
+
+        if (file.size > MAX_FILE_SIZE_MB * BYTES_PER_MB) {
+          // Rounded up, so a file just over the limit is not shown as being at it.
+          const size = (Math.ceil(file.size / BYTES_PER_MB * 10) / 10).toFixed(1)
+          openFileError.value = {
+            title: 'This file is too large to open',
+            description: `${file.name} is ${size} MB, and the limit is ${MAX_FILE_SIZE_MB} MB. Your current document has not changed.`,
+          }
           isUploading.value = false
           if (document.body.contains(input)) document.body.removeChild(input)
           resolve(false)
@@ -290,7 +311,10 @@ export function useExport() {
           resolve(true)
         } catch (err) {
           console.error('Failed to read file:', err)
-          announce('Failed to load file')
+          openFileError.value = {
+            title: 'This file could not be read',
+            description: `${file.name} may have been moved, or you may not have permission to open it. Your current document has not changed.`,
+          }
           resolve(false)
         } finally {
           isUploading.value = false
@@ -321,5 +345,6 @@ export function useExport() {
     copyHtmlSuccess: readonly(copyHtmlSuccess),
     isUploading: readonly(isUploading),
     copyStatusMessage,
+    openFileError,
   }
 }

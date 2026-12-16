@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { test, expect, openEditorWith, seedDraft, storedDraft } from './helpers'
+import { tourConfig } from '../../app/config/tour'
 
 const WCAG_AAA = ['wcag2a', 'wcag2aa', 'wcag2aaa', 'wcag21a', 'wcag21aa', 'wcag21aaa', 'wcag22aa', 'best-practice']
 const DRAFT = '# My irreplaceable report\n\nSix hours of work.\n'
@@ -320,5 +321,94 @@ test.describe('HTML export', () => {
     // 1.8.0 to 1.9.3 shipped light text on a transparent (white) page.
     expect(colours.background).toBe('rgb(13, 17, 23)')
     expect(colours.text).not.toBe(colours.background)
+  })
+})
+
+test('the block quote shortcut works, and the tour and toolbar do not teach Cmd+Q', async ({ page }) => {
+  await openEditorWith(page, 'Quoted\n')
+  await page.locator('.cm-content').click()
+  await page.keyboard.press('ControlOrMeta+Home')
+  await page.keyboard.press('ControlOrMeta+Shift+Digit9')
+  await expect(page.locator('.preview-content blockquote')).toHaveText('Quoted')
+  await expect(page.getByRole('button', { name: /^Block quote/ })).toHaveAccessibleName(/\+9\)$/)
+  const quote = tourConfig.steps.flatMap(step => step.shortcuts ?? []).find(({ label }) => label === 'Quote')
+  expect(quote).toMatchObject({ mac: ['⌘', '⇧', '9'], win: ['Ctrl', 'Shift', '9'] })
+})
+
+test.describe('a file that cannot be opened', () => {
+  for (const scheme of ['dark', 'light']) {
+    test(`over 10 MB says so on screen until it is closed (${scheme})`, async ({ page }) => {
+      await page.addInitScript(mode => localStorage.setItem('nuxt-color-mode', mode), scheme)
+      await openEditorWith(page, DRAFT)
+      await page.locator('.cm-content').click()
+      async function open(name: string, buffer: Buffer): Promise<void> {
+        const [chooser] = await Promise.all([
+          page.waitForEvent('filechooser'),
+          page.keyboard.press('ControlOrMeta+o'),
+        ])
+        await chooser.setFiles({ name, mimeType: 'text/markdown', buffer })
+      }
+      await open('huge.md', Buffer.alloc(10 * 1024 * 1024 + 1, 'a'))
+
+      const message = page.locator('.file-error')
+      await expect(message).toContainText('This file is too large to open')
+      await expect(message).toContainText('huge.md is 10.1 MB, and the limit is 10 MB.')
+      await expect(page.locator('html')).toHaveClass(new RegExp(scheme))
+      await expect(page.locator('.preview-content h1')).toHaveText('My irreplaceable report')
+
+      // Being in the page is not enough: it has to be on screen, at phone width too.
+      await page.setViewportSize({ width: 375, height: 700 })
+      await expect(message).toBeInViewport({ ratio: 1 })
+      await page.setViewportSize({ width: 1280, height: 720 })
+      await expect(message).toBeInViewport({ ratio: 1 })
+      await expect(message.getByRole('alert')).toBeVisible()
+      const { violations } = await new AxeBuilder({ page }).withTags(WCAG_AAA).analyze()
+      expect(violations.map(v => `${v.id}: ${v.nodes.map(n => n.html).join(' ')}`)).toEqual([])
+
+      // A second failure replaces the message.
+      await open('second.md', Buffer.alloc(11 * 1024 * 1024, 'a'))
+      await expect(message).toHaveCount(1)
+      await expect(message).toContainText('second.md is 11.0 MB')
+
+      await message.getByRole('button', { name: 'Close' }).click()
+      await expect(message).toHaveCount(0)
+      await expect(page.locator('.cm-content')).toBeFocused()
+
+      // Opening a file that does fit clears the message too.
+      await open('huge.md', Buffer.alloc(11 * 1024 * 1024, 'a'))
+      await expect(message).toHaveCount(1)
+      await open('fits.md', Buffer.from('# It fits'))
+      await expect(page.locator('.preview-content h1')).toHaveText('It fits')
+      await expect(message).toHaveCount(0)
+    })
+  }
+
+  test('a file the browser cannot read says so on screen', async ({ page }) => {
+    await page.addInitScript(() => {
+      File.prototype.text = () => Promise.reject(new DOMException('gone', 'NotFoundError'))
+    })
+    await openEditorWith(page, DRAFT)
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      page.getByRole('button', { name: /^Upload|^Open/ }).first().click(),
+    ])
+    await chooser.setFiles({ name: 'moved.md', mimeType: 'text/markdown', buffer: Buffer.from('# Moved') })
+    const message = page.locator('.file-error')
+    await expect(message).toContainText('This file could not be read')
+    await expect(page.locator('.preview-content h1')).toHaveText('My irreplaceable report')
+
+    // Cancelling the next picker chooses nothing, so the message stays.
+    await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('ControlOrMeta+o')])
+    await page.locator('input[type="file"]').dispatchEvent('cancel')
+    await expect(page.locator('input[type="file"]')).toHaveCount(0)
+    await expect(message).toBeVisible()
+
+    // In preview-only view the editor is hidden and cannot take the focus back.
+    const viewMode = page.locator('[data-tour="view-mode"]')
+    await viewMode.click()
+    await viewMode.click()
+    await expect(page.locator('.cm-content')).toBeHidden()
+    await message.getByRole('button', { name: 'Close' }).click()
+    await expect(viewMode).toBeFocused()
   })
 })

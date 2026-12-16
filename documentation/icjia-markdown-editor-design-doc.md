@@ -133,7 +133,7 @@ No feature ships unless it passes:
 | Bold | Wrap selection in `**` | Ctrl+B | aria-label="Bold" |
 | Italic | Wrap selection in `_` | Ctrl+I | aria-label="Italic" |
 | Heading | Dropdown: H1-H6 | Ctrl+1-6 | aria-expanded, role="menu" |
-| Quote | Prefix with `> ` | Ctrl+Q | aria-label="Block quote" |
+| Quote | Prefix with `> ` | Ctrl+Shift+9 | aria-label="Block quote" |
 | Code | Wrap in backticks | Ctrl+` | aria-label="Inline code" |
 | Code Block | Wrap in triple backticks | Ctrl+Shift+` | aria-label="Code block" |
 | Bullet List | Prefix with `- ` | Ctrl+Shift+8 | aria-label="Bullet list" |

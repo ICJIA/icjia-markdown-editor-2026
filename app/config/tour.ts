@@ -107,7 +107,7 @@ export const tourConfig: TourConfig = {
       title: 'Block Elements',
       content: 'Insert block quotes for citations, code blocks for programming snippets, and horizontal rules to separate sections.',
       shortcuts: [
-        { label: 'Quote', mac: ['⌘', 'Q'], win: ['Ctrl', 'Q'] },
+        { label: 'Quote', mac: ['⌘', '⇧', '9'], win: ['Ctrl', 'Shift', '9'] },
         { label: 'Code Block', mac: ['⌘', '⇧', '`'], win: ['Ctrl', 'Shift', '`'] },
         { label: 'HR', mac: ['⌘', '-'], win: ['Ctrl', '-'] },
       ],
