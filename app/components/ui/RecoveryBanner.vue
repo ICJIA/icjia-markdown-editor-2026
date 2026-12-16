@@ -51,7 +51,7 @@ function leave(): void {
 }
 
 function deleteDraft(): void {
-  if (!confirm('Delete the saved draft from this browser?\n\nThis cannot be undone. Download it first if you may want it.')) return
+  if (!confirm('Delete the saved draft, and any previous draft, from this browser?\n\nThis cannot be undone. Download it first if you may want it.')) return
   clear()
   leave()
 }

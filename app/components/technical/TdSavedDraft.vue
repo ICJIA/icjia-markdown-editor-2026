@@ -5,10 +5,8 @@
  * Read-only. It looks at the same storage record the editor's auto-save writes
  * and reports its size and age; it never changes or removes it.
  */
-import { parseSavedRecord } from '~/utils/autosave'
+import { AUTOSAVE_KEY, parseSavedRecord } from '~/utils/autosave'
 import { computeWordCount } from '~/utils/markdown/text-stats'
-
-const STORAGE_KEY = 'icjia-markdown-editor-autosave'
 
 type Draft = { state: 'checking' } | { state: 'none' } | { state: 'blocked' }
   | { state: 'found', words: number, kilobytes: string, saved: string }
@@ -17,7 +15,7 @@ const draft = ref<Draft>({ state: 'checking' })
 
 onMounted(() => {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = localStorage.getItem(AUTOSAVE_KEY)
     const record = parseSavedRecord(raw)
     if (!raw || !record || !record.content.trim()) {
       draft.value = { state: 'none' }
@@ -48,7 +46,7 @@ onMounted(() => {
     </p>
     <template v-else>
       <p class="td-draft-line">
-        This browser is holding one draft of
+        This browser is holding a draft of
         <strong>{{ draft.words.toLocaleString() }} words</strong> ({{ draft.kilobytes }} KB), last saved
         {{ draft.saved }}.
       </p>

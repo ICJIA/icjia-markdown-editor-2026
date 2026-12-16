@@ -22,7 +22,8 @@
 import type { EditorView } from '@codemirror/view'
 import type { EditorState } from '@codemirror/state'
 import { undo as cmUndo, redo as cmRedo } from '@codemirror/commands'
-import { DEFAULT_CONTENT } from '~/utils/default-content'
+import { DEFAULT_CONTENT, START_PLACEHOLDER } from '~/utils/default-content'
+import { toggleWrap } from '~/utils/editor/toggle-wrap'
 
 /**
  * Shared reactive state for editor content across the application.
@@ -217,8 +218,8 @@ export function useEditor() {
    */
   function resetContent(): void {
     // Note: We intentionally do NOT clear localStorage here.
-    // The user's auto-saved content is preserved so they can recover it
-    // by reloading the page (before the tutorial content is auto-saved).
+    // The author's saved draft stays there, and a copy of it is kept by
+    // useDraftBackup, so a reload or "Previous draft" brings it back.
     // Set the default content
     setContent(DEFAULT_CONTENT_VALUE)
     // Reset the editing flag so the "Start Editing" button reappears
@@ -250,7 +251,7 @@ export function useEditor() {
   function startEditing(): void {
     hasStartedEditing.value = true
     // Add placeholder text to guide the user
-    setContent('Enter your markdown here.\n\n')
+    setContent(START_PLACEHOLDER)
     // Focus the editor
     focus()
   }
@@ -351,34 +352,44 @@ export function useEditor() {
     return true
   }
   
+  /** Adds or removes a delimiter around the selection and refocuses the editor. */
+  function toggleSelection(delimiter: string): boolean {
+    if (!editorView.value) return false
+
+    const view = editorView.value
+    view.dispatch(toggleWrap(view.state as EditorState, delimiter))
+    view.focus()
+    return true
+  }
+
   /**
    * Toggles bold formatting on the current selection.
-   * Wraps selected text with double asterisks (**).
+   * Adds double asterisks (**), or removes them if already there.
    * 
    * @returns {boolean} True if successful, false if editor view is not available
    */
   function toggleBold(): boolean {
-    return wrapSelection('**', '**')
+    return toggleSelection('**')
   }
   
   /**
    * Toggles italic formatting on the current selection.
-   * Wraps selected text with underscores (_).
+   * Adds underscores (_), or removes them if already there.
    * 
    * @returns {boolean} True if successful, false if editor view is not available
    */
   function toggleItalic(): boolean {
-    return wrapSelection('_', '_')
+    return toggleSelection('_')
   }
   
   /**
    * Toggles inline code formatting on the current selection.
-   * Wraps selected text with backticks (`).
+   * Adds backticks (`), or removes them if already there.
    * 
    * @returns {boolean} True if successful, false if editor view is not available
    */
   function toggleInlineCode(): boolean {
-    return wrapSelection('`', '`')
+    return toggleSelection('`')
   }
   
   /**

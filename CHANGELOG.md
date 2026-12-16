@@ -5,6 +5,19 @@ All notable changes to ICJIA Markdown Editor 2.0 will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.12.0] - 2026-12-16
+
+### Added
+
+- **Previous draft.** The editor holds one saved draft, and anything that replaced the whole document replaced that draft too. The document being replaced is now kept in this browser, and a **Previous draft** button in the status bar brings it back, after a reload as well. The two swap places, so restoring loses nothing either. If the browser has no room for the copy, the editor asks before replacing anything. "Delete the draft" in recovery mode deletes both.
+
+### Fixed
+
+- **Opening a file destroyed the saved draft** about two seconds later, without warning.
+- **"Display Markdown Tutorial" followed by "Start Editing" destroyed the saved draft** with placeholder text. 1.10.0 protected the draft from the tutorial, but not from the button that clears the tutorial. Showing the tutorial also saves first, so the last two seconds of typing are no longer dropped.
+- **Bold, Italic and Inline Code only ever added.** Pressing Bold twice gave `****text****`; now the second press removes it, from the toolbar and the keyboard alike.
+- **`yarn serve:dist` listened on every network interface.** It now listens on localhost only.
+
 ## [1.11.2] - 2026-12-09
 
 Major dependency upgrades, one at a time, each checked with lint, typecheck, the unit tests, a production build and the browser tests before the next.

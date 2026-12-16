@@ -8,33 +8,17 @@
  */
 
 import type { KeyBinding, EditorView } from '@codemirror/view'
+import { toggleWrap } from '~/utils/editor/toggle-wrap'
 
 /**
- * Wraps the selected text with before/after delimiter strings.
- * Maintains the selection on the wrapped content.
- * 
+ * Adds a delimiter around the selection, or removes it if already there.
+ *
  * @param {EditorView} view - The CodeMirror editor view
- * @param {string} before - String to insert before selection
- * @param {string} after - String to insert after selection
+ * @param {string} delimiter - The delimiter to toggle
  * @returns {boolean} Always returns true to indicate the command was handled
  */
-function wrapSelection(view: EditorView, before: string, after: string): boolean {
-  const { state } = view
-  const { from, to } = state.selection.main
-  const selectedText = state.sliceDoc(from, to)
-  
-  view.dispatch({
-    changes: {
-      from,
-      to,
-      insert: `${before}${selectedText}${after}`,
-    },
-    selection: {
-      anchor: from + before.length,
-      head: from + before.length + selectedText.length,
-    },
-  })
-  
+function toggleSelection(view: EditorView, delimiter: string): boolean {
+  view.dispatch(toggleWrap(view.state, delimiter))
   view.focus()
   return true
 }
@@ -185,17 +169,17 @@ export const markdownKeymap: KeyBinding[] = [
   // Text formatting
   {
     key: 'Mod-b',
-    run: (view) => wrapSelection(view, '**', '**'),
+    run: (view) => toggleSelection(view, '**'),
     preventDefault: true,
   },
   {
     key: 'Mod-i',
-    run: (view) => wrapSelection(view, '_', '_'),
+    run: (view) => toggleSelection(view, '_'),
     preventDefault: true,
   },
   {
     key: 'Mod-`',
-    run: (view) => wrapSelection(view, '`', '`'),
+    run: (view) => toggleSelection(view, '`'),
     preventDefault: true,
   },
   {

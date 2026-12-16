@@ -24,6 +24,12 @@
  */
 export const AUTOSAVE_VERSION = 1
 
+/** Where the current draft is stored. */
+export const AUTOSAVE_KEY = 'icjia-markdown-editor-autosave'
+
+/** Where the draft that was last replaced whole is stored (`useDraftBackup`). */
+export const PREVIOUS_DRAFT_KEY = 'icjia-markdown-editor-previous-draft'
+
 /** A validated auto-save record. */
 export interface SavedRecord {
   /** The markdown the author had when the record was written. */
@@ -141,6 +147,24 @@ export function isDestructiveSave(next: string, stored: SavedRecord | null): boo
 export function isTutorialOverwrite(next: string, tutorial: string, stored: SavedRecord | null): boolean {
   if (next !== tutorial) return false
   return stored !== null && stored.content !== tutorial && stored.content.trim().length > 0
+}
+
+/**
+ * Which text to keep when the document is about to be replaced whole.
+ *
+ * What is in the editor comes first, since it may be newer than the last save.
+ * If that is only built-in text, the author's work is the stored draft, which
+ * the tutorial leaves alone (see {@link isTutorialOverwrite}).
+ *
+ * @param {string} live - What the editor is showing
+ * @param {SavedRecord | null} stored - The auto-saved record
+ * @param {string[]} builtIn - Text the app supplies: the tutorial, the placeholder
+ * @returns {string | null} The text to keep, or null if none of it is the author's
+ */
+export function draftToBackUp(live: string, stored: SavedRecord | null, builtIn: string[]): string | null {
+  const isAuthored = (text: string) => text.trim().length > 0 && !builtIn.includes(text)
+  if (isAuthored(live)) return live
+  return stored !== null && isAuthored(stored.content) ? stored.content : null
 }
 
 /**

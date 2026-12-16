@@ -6,6 +6,7 @@ import {
   isTutorialOverwrite,
   shouldAdoptExternalSave,
   secondsUntilNextSave,
+  draftToBackUp,
 } from '~/utils/autosave'
 
 const record = (content: string, savedAt = 1_000) =>
@@ -162,5 +163,26 @@ describe('isTutorialOverwrite', () => {
 
   it('never interferes with ordinary content', () => {
     expect(isTutorialOverwrite('# Other', TUTORIAL, record('# My report'))).toBe(false)
+  })
+})
+
+describe('draftToBackUp', () => {
+  const TUTORIAL = '# Welcome tutorial'
+  const PLACEHOLDER = 'Enter your markdown here.\n\n'
+  const pick = (live: string, stored: string | null) =>
+    draftToBackUp(live, stored === null ? null : parseSavedRecord(record(stored)), [TUTORIAL, PLACEHOLDER])
+
+  it('keeps what is in the editor, which may be newer than the last save', () => {
+    expect(pick('# Report, edited', '# Report')).toBe('# Report, edited')
+  })
+
+  it.each([TUTORIAL, PLACEHOLDER, '', '  \n'])('keeps the stored draft when the editor shows %j', (live) => {
+    expect(pick(live, '# Report')).toBe('# Report')
+  })
+
+  it('has nothing to keep when neither is the author\'s work', () => {
+    expect(pick(TUTORIAL, null)).toBeNull()
+    expect(pick(TUTORIAL, TUTORIAL)).toBeNull()
+    expect(pick('', PLACEHOLDER)).toBeNull()
   })
 })

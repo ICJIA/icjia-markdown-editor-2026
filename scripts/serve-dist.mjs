@@ -98,6 +98,7 @@ http.createServer((req, res) => {
   }
   res.writeHead(200, { ...headers, 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream' })
   createReadStream(file).pipe(res)
-}).listen(port, () => {
+// Loopback only: a local check has no business being reachable from the network.
+}).listen(port, 'localhost', () => {
   console.log(`dist/ on http://localhost:${port} with Netlify's headers`)
 })

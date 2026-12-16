@@ -407,3 +407,6 @@ Delete this content and start writing your own document. Your work is automatica
 
 *For more Markdown syntax, visit [markdownguide.org](https://www.markdownguide.org)*
 `
+
+/** What "Start Editing" puts in place of the tutorial. */
+export const START_PLACEHOLDER = 'Enter your markdown here.\n\n'
