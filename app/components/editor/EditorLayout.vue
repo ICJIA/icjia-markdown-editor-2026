@@ -9,7 +9,7 @@ const { wordCount } = useMarkdown()
 const { isTableBuilderOpen, closeTableBuilder } = useTableBuilderModal()
 const { insertText, resetContent, isShowingDefaultContent, startEditing } = useEditor()
 const { announce } = useAccessibility()
-const { hasPreviousDraft, backUpDraft, confirmReplace, restorePreviousDraft } = useDraftBackup()
+const { hasPreviousDraft, confirmReplace, restorePreviousDraft } = useDraftBackup()
 
 // Inject tour functions from parent
 const startTour = inject<() => void>('startTour', () => {})
@@ -31,7 +31,7 @@ function handleStartTour() {
 function handleReset() {
   if (confirm('Reset to markdown tutorial?\n\nThis will show the tutorial content and restart the onboarding tour.\n\nYour draft is kept. Reload the page or use "Previous draft" in the status bar to get it back.')) {
     save()
-    backUpDraft()
+    if (!confirmReplace()) return
     resetContent()
     resetTour()
     announce('Content reset to markdown tutorial. Welcome tour will appear.')

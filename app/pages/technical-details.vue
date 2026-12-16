@@ -30,7 +30,7 @@ useSeoMeta({
 // release time; the changelog entry for a release records the run.
 const facts = [
   { figure: '0', label: 'servers that ever receive your text' },
-  { figure: '334', label: 'automated tests run on every change, 48 of them in a real browser' },
+  { figure: '341', label: 'automated tests run on every change, 51 of them in a real browser' },
   { figure: '0', label: 'accessibility violations at the strictest level, AAA' },
   { figure: '2 s', label: 'after you stop typing, your work is saved' },
   { figure: '18', label: 'programming languages colour-coded in code samples' },

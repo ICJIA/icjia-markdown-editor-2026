@@ -36,12 +36,23 @@ describe('toggleWrap', () => {
     expect(toggle('___[word]___', '_')).toBe('__[word]__')
   })
 
-  it('leaves a longer code fence alone', () => {
-    expect(toggle('``[word]``', '`')).toBe('```[word]```')
+  it('takes longer backtick runs off one at a time', () => {
+    expect(toggle('``[word]``', '`')).toBe('`[word]`')
   })
 
   it('does not mistake two bold phrases for one', () => {
     expect(toggle('[**a** and **b**]', '**')).toBe('**[**a** and **b**]**')
+    expect(toggle('[**a**x**b**]', '**')).toBe('**[**a**x**b**]**')
+    expect(toggle('[`a`x`b`]', '`')).toBe('`[`a`x`b`]`')
+  })
+
+  it.each(['a **b** c', '**a** and **b**', 'a (**b**) c'])('undoes itself around formatted text: %s', (text) => {
+    expect(toggle(`[${text}]`, '**')).toBe(`**[${text}]**`)
+    expect(toggle(`**[${text}]**`, '**')).toBe(`[${text}]`)
+  })
+
+  it('does not break an identifier apart', () => {
+    expect(toggle('my_[var]_name', '_')).toBe('my__[var]__name')
   })
 
   it('unwraps text that contains the delimiter inside a word', () => {

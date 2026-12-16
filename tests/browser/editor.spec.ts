@@ -132,23 +132,58 @@ test.describe('the previous draft', () => {
     await expect.poll(() => storedDraft(page), { timeout: 8000 }).toBe(`${DRAFT}Last words.`)
   })
 
-  test('asks first when the browser has no room to keep it', async ({ page }) => {
-    await openEditorWith(page, DRAFT)
-    await page.evaluate(() => {
+  /** Makes writes to the matching storage keys fail, as a full quota does. */
+  async function fillStorage(page: Page, keyPart: string): Promise<void> {
+    await page.evaluate((keyPart) => {
       const original = Storage.prototype.setItem
       Storage.prototype.setItem = function (key: string, value: string) {
-        if (key.includes('previous-draft')) throw new DOMException('full', 'QuotaExceededError')
+        if (key.includes(keyPart)) throw new DOMException('full', 'QuotaExceededError')
         original.call(this, key, value)
       }
+    }, keyPart)
+  }
+
+  for (const action of ['opening a file', 'showing the tutorial']) {
+    test(`asks first when the browser has no room to keep it: ${action}`, async ({ page }) => {
+      await openEditorWith(page, DRAFT)
+      await fillStorage(page, 'icjia-markdown-editor')
+      let asked = ''
+      page.on('dialog', (dialog) => {
+        if (dialog.message().startsWith('Reset')) return dialog.accept()
+        asked = dialog.message()
+        return dialog.dismiss()
+      })
+      if (action === 'opening a file') await openFile(page, OTHER)
+      else await page.locator('[data-tour="reset"]').click()
+      await expect.poll(() => asked).toContain('could not be kept')
+      await expect(page.locator('.preview-content h1')).toHaveText('My irreplaceable report')
     })
-    let asked = ''
-    page.on('dialog', (dialog) => {
-      asked = dialog.message()
-      return dialog.dismiss()
-    })
+  }
+
+  test('is in storage as the saved draft the moment it is restored', async ({ page }) => {
+    await openEditorWith(page, DRAFT)
     await openFile(page, OTHER)
-    await expect.poll(() => asked).toContain('could not be kept')
-    await expect(page.locator('.preview-content h1')).toHaveText('My irreplaceable report')
+    // Read in the same task as the click, before auto-save can have run.
+    const saved = await page.evaluate(async () => {
+      const button = () => document.querySelector<HTMLElement>('[aria-label^="Previous draft"]')
+      while (!button()) await new Promise(resolve => setTimeout(resolve, 20))
+      button()!.click()
+      return JSON.parse(localStorage.getItem('icjia-markdown-editor-autosave')!).content
+    })
+    expect(saved).toBe(DRAFT)
+  })
+
+  test('shows up in another open tab', async ({ page, context }) => {
+    await openEditorWith(page, DRAFT)
+    const other = await context.newPage()
+    await other.goto('/')
+    await other.locator('.preview-content h1').waitFor()
+    await openFile(page, OTHER)
+    await expect(other.getByRole('button', { name: /^Previous draft/ })).toHaveCount(1)
+    // The other tab follows the save, and can bring the draft back itself.
+    await expect(other.locator('.preview-content h1')).toHaveText('Some other file', { timeout: 8000 })
+    await other.getByRole('button', { name: /^Previous draft/ }).click()
+    await expect(other.locator('.preview-content h1')).toHaveText('My irreplaceable report')
   })
 
   test('is deleted along with the draft in recovery mode', async ({ page }) => {
