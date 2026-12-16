@@ -8,10 +8,16 @@
  */
 const { openFileError } = useExport()
 
-/** Closes the banner and returns to the editor, as the focused button is gone. */
+const { showEditor } = useViewMode()
+
+/**
+ * Closes the banner and moves focus on, as the focused button is gone: to the
+ * editor, or to the view mode button when only the preview is showing.
+ */
 function dismiss(): void {
   openFileError.value = null
-  document.querySelector<HTMLElement>('.cm-content')?.focus()
+  const target = showEditor.value ? '.cm-content' : '[data-tour="view-mode"]'
+  document.querySelector<HTMLElement>(target)?.focus()
 }
 </script>
 

@@ -265,7 +265,6 @@ export function useExport() {
   function uploadMarkdown(): Promise<boolean> {
     return new Promise((resolve) => {
       isUploading.value = true
-      openFileError.value = null
       
       // Create hidden file input
       const input = document.createElement('input')
@@ -281,6 +280,9 @@ export function useExport() {
           resolve(false)
           return
         }
+
+        // Only now: cancelling the picker leaves an earlier message in place.
+        openFileError.value = null
 
         if (file.size > MAX_FILE_SIZE_MB * BYTES_PER_MB) {
           // Rounded up, so a file just over the limit is not shown as being at it.

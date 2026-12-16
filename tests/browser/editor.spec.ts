@@ -393,7 +393,22 @@ test.describe('a file that cannot be opened', () => {
       page.getByRole('button', { name: /^Upload|^Open/ }).first().click(),
     ])
     await chooser.setFiles({ name: 'moved.md', mimeType: 'text/markdown', buffer: Buffer.from('# Moved') })
-    await expect(page.locator('.file-error')).toContainText('This file could not be read')
+    const message = page.locator('.file-error')
+    await expect(message).toContainText('This file could not be read')
     await expect(page.locator('.preview-content h1')).toHaveText('My irreplaceable report')
+
+    // Cancelling the next picker chooses nothing, so the message stays.
+    await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('ControlOrMeta+o')])
+    await page.locator('input[type="file"]').dispatchEvent('cancel')
+    await expect(page.locator('input[type="file"]')).toHaveCount(0)
+    await expect(message).toBeVisible()
+
+    // In preview-only view the editor is hidden and cannot take the focus back.
+    const viewMode = page.locator('[data-tour="view-mode"]')
+    await viewMode.click()
+    await viewMode.click()
+    await expect(page.locator('.cm-content')).toBeHidden()
+    await message.getByRole('button', { name: 'Close' }).click()
+    await expect(viewMode).toBeFocused()
   })
 })
