@@ -113,6 +113,9 @@ const isAnyModalOpen = computed(() => isToolsModalOpen.value || isDownloadModalO
     <!-- Shown only when the page was opened as /?recover -->
     <RecoveryBanner :inert="isAnyModalOpen || undefined" />
 
+    <!-- Shown when a file could not be opened -->
+    <FileErrorBanner :inert="isAnyModalOpen || undefined" />
+
     <!-- Main content landmark -->
     <main class="main-content" role="main" :inert="isAnyModalOpen || undefined">
       <EditorLayout />

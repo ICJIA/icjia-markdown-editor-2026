@@ -1,3 +1,5 @@
+[![ICJIA Markdown Editor 2.0](public/og-image.png)](https://markdown.icjia.cloud)
+
 # ICJIA Markdown Editor 2.0
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -7,11 +9,9 @@
 [![WCAG 2.1 AA](https://img.shields.io/badge/WCAG-2.1_AA-green)](https://www.w3.org/WAI/WCAG21/quickref/)
 [![Netlify Status](https://api.netlify.com/api/v1/badges/efc7c372-8945-4089-acbd-5201f59a753e/deploy-status)](https://app.netlify.com/projects/nostalgic-shaw-a15a61/deploys)
 
-[![ICJIA Markdown Editor 2.0](public/og-image.png)](https://markdown.icjia.cloud)
-
 A modern, accessible markdown editor built with Nuxt 4 and CodeMirror 6. This is the **updated version** of the original ICJIA Markdown Editor, rebuilt from the ground up with modern web technologies. Full WCAG 2.1 AA compliance.
 
-"2.0" is the product generation, the rebuild that replaced the original editor. Releases of it are versioned separately; the current one is **1.12.0** (see the [changelog](./CHANGELOG.md)).
+"2.0" is the product generation, the rebuild that replaced the original editor. Releases of it are versioned separately; the current one is **1.12.1** (see the [changelog](./CHANGELOG.md)).
 
 **[Live Demo →](https://markdown.icjia.cloud)** · **[How it works, in plain language →](https://markdown.icjia.cloud/technical-details)**
 
@@ -224,7 +224,7 @@ npx serve dist
 | Inline Code     | ⌘ + `         | Ctrl + `         |
 | Code Block      | ⌘ + Shift + ` | Ctrl + Shift + ` |
 | Heading 1-6     | ⌘ + 1-6       | Ctrl + 1-6       |
-| Block Quote     | ⌘ + Q         | Ctrl + Q         |
+| Block Quote     | ⌘ + Shift + 9 | Ctrl + Shift + 9 |
 | Bullet List     | ⌘ + Shift + 8 | Ctrl + Shift + 8 |
 | Numbered List   | ⌘ + Shift + 7 | Ctrl + Shift + 7 |
 | Insert Table    | ⌘ + ⌥ + T     | Ctrl + Alt + T   |
@@ -237,9 +237,8 @@ npx serve dist
 | Find / Replace  | ⌘ + F         | Ctrl + F         |
 | Scroll Sync     | ⌘ + \           | Ctrl + \           |
 
-Block Quote's ⌘Q does not work on macOS, where the system reserves it for quitting the
-browser; use the toolbar button there. Ctrl+Q works on Windows and Linux. Rebinding it is
-on the [roadmap](#roadmap).
+Ctrl + Q also inserts a block quote on Windows and Linux. It does not on a Mac, where ⌘Q quits
+the browser.
 
 ### Tour Navigation
 
@@ -669,7 +668,6 @@ tests and CI that led this list after the November 2026 red/blue exercise shippe
 | ---- | ----------- | --- |
 | Privacy | **Click-to-load for remote images** in documents opened from a file, and a visible **"Clear my draft from this browser"** control | Closes the accepted read-receipt risk (finding 8) and addresses drafts left behind on shared computers. |
 | Performance | **Render Copy HTML and Download HTML in the worker too** | They still parse on the main thread, so they are slow on exactly the documents that pause the preview. |
-| Usability | **Rebind Block Quote on macOS.** It is documented as ⌘Q, which macOS reserves for quitting the browser, so the shortcut cannot work there and the tour teaches a keystroke that closes the window | A first-time author following the tour loses their window. |
 | Testing | **Run the browser tests in Firefox and WebKit as well**, and add a test that renders past the worker's time budget in a real browser | They run in Chromium only. The time budget itself is unit-tested against a fake worker; no real document slow enough to hit it is known since markdown-it 14.3.3. |
 | Accessibility | **Complete the manual VoiceOver/NVDA pass** | Automated checks cover the editor (`yarn test:a11y`) and the Technical Details page (browser tests); neither replaces listening to it. |
 | Features | Link and image insertion dialogs, a shortcuts reference, optional system colour-scheme detection, offline support (service worker), multiple named drafts, `.docx`/PDF export | The first two are listed as pending under Phase 4. |
@@ -769,6 +767,7 @@ A phase-by-phase record of what has been built. For what changed in each release
 |   ✅   | 1.11.1 — all Dependabot advisories cleared; `yarn audit` reports none       |
 |   ✅   | 1.11.2 — major dependency upgrades: markdown-it 15, VueUse 15, vue-router 5, Vitest 5, TypeScript 6 |
 |   ✅   | 1.12.0 — a replaced draft is kept and can be brought back; Bold, Italic and Inline Code toggle |
+|   ✅   | 1.12.1 — Block Quote has a shortcut that works on a Mac; a file that cannot be opened says why on screen |
 |   ⬜   | Screen reader testing (VoiceOver, NVDA)                                 |
 |   ⬜   | Keyboard navigation refinement                                          |
 |   ⬜   | Help modal with shortcuts reference                                     |

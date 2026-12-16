@@ -682,7 +682,7 @@ export const markdownKeymap: KeyBinding[] = [
   { key: 'Mod-Shift-i', run: insertImage, preventDefault: true },
   { key: 'Mod-`', run: toggleInlineCode, preventDefault: true },
   { key: 'Mod-Shift-`', run: insertCodeBlock, preventDefault: true },
-  { key: 'Mod-q', run: toggleBlockquote, preventDefault: true },
+  { key: 'Mod-Shift-9', run: toggleBlockquote, preventDefault: true },
   { key: 'Mod-Shift-8', run: toggleBulletList, preventDefault: true },
   { key: 'Mod-Shift-7', run: toggleOrderedList, preventDefault: true },
   { key: 'Mod-Alt-t', run: openTableBuilder, preventDefault: true },

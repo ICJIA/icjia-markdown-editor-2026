@@ -5,6 +5,17 @@ All notable changes to ICJIA Markdown Editor 2.0 will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.12.1] - 2026-12-16
+
+### Fixed
+
+- **Block Quote's shortcut quit the browser on a Mac.** It was ⌘Q, and the guided tour taught it. It is now ⌘⇧9 / Ctrl+Shift+9, next to the two list shortcuts. Ctrl+Q still works on Windows and Linux.
+- **A file that could not be opened gave no visible reason.** A file over 10 MB, or one the browser could not read, was reported to screen readers only. A banner now says what went wrong and stays until it is closed or another file is chosen.
+
+### Changed
+
+- The README starts with the social image, above the title and badges.
+
 ## [1.12.0] - 2026-12-16
 
 ### Added

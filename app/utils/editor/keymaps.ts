@@ -157,7 +157,7 @@ function insertLink(view: EditorView): boolean {
  * - Mod+`: Inline code
  * - Mod+Shift+`: Code block
  * - Mod+1-6: Headings
- * - Mod+Q: Blockquote
+ * - Mod+Shift+9: Blockquote (and Ctrl+Q on Windows and Linux)
  * - Mod+Shift+8: Bullet list
  * - Mod+Shift+7: Numbered list
  * - Mod+K: Insert link
@@ -222,7 +222,15 @@ export const markdownKeymap: KeyBinding[] = [
   
   // Block formatting
   {
-    key: 'Mod-q',
+    key: 'Mod-Shift-9',
+    run: (view) => insertLinePrefix(view, '> '),
+    preventDefault: true,
+  },
+  // The original shortcut, kept where it works. There is deliberately no `mac`
+  // binding: macOS quits the browser on Cmd+Q before the page sees the key.
+  {
+    win: 'Ctrl-q',
+    linux: 'Ctrl-q',
     run: (view) => insertLinePrefix(view, '> '),
     preventDefault: true,
   },
