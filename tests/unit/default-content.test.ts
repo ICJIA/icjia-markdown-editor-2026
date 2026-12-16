@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { DEFAULT_CONTENT } from '~/utils/default-content'
+import { markdownKeymap } from '~/utils/editor/keymaps'
 import { renderMarkdown } from '~/utils/markdown/config'
 import { lintHeadings } from '~/utils/markdown/heading-lint'
 
@@ -30,6 +31,13 @@ describe('DEFAULT_CONTENT', () => {
     // The tutorial is the first thing every new user sees and the example the
     // linter is judged against, so it must not trip its own rules.
     expect(lintHeadings(DEFAULT_CONTENT)).toEqual([])
+  })
+
+  it('gives the Inline Code shortcut the editor is bound to', () => {
+    expect(markdownKeymap.map(({ key }) => key)).toContain('Mod-`')
+    const rows = [...renderTutorial().querySelectorAll('tr')]
+      .map(row => [...row.children].map(cell => cell.textContent?.trim()))
+    expect(rows).toContainEqual(['Inline Code', '⌘ + `', 'Ctrl + `'])
   })
 
   describe('the escaping table demonstrates escaping rather than performing it', () => {

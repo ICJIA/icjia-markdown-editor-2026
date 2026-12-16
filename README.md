@@ -11,7 +11,7 @@
 
 A modern, accessible markdown editor built with Nuxt 4 and CodeMirror 6. This is the **updated version** of the original ICJIA Markdown Editor, rebuilt from the ground up with modern web technologies. Full WCAG 2.1 AA compliance.
 
-"2.0" is the product generation, the rebuild that replaced the original editor. Releases of it are versioned separately; the current one is **1.12.1** (see the [changelog](./CHANGELOG.md)).
+"2.0" is the product generation, the rebuild that replaced the original editor. Releases of it are versioned separately; the current one is **1.12.2** (see the [changelog](./CHANGELOG.md)).
 
 **[Live Demo →](https://markdown.icjia.cloud)** · **[How it works, in plain language →](https://markdown.icjia.cloud/technical-details)**
 
@@ -768,6 +768,7 @@ A phase-by-phase record of what has been built. For what changed in each release
 |   ✅   | 1.11.2 — major dependency upgrades: markdown-it 15, VueUse 15, vue-router 5, Vitest 5, TypeScript 6 |
 |   ✅   | 1.12.0 — a replaced draft is kept and can be brought back; Bold, Italic and Inline Code toggle |
 |   ✅   | 1.12.1 — Block Quote has a shortcut that works on a Mac; a file that cannot be opened says why on screen |
+|   ✅   | 1.12.2 — the tutorial gives the right Inline Code shortcut |
 |   ⬜   | Screen reader testing (VoiceOver, NVDA)                                 |
 |   ⬜   | Keyboard navigation refinement                                          |
 |   ⬜   | Help modal with shortcuts reference                                     |

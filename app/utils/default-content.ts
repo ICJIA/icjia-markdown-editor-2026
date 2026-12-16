@@ -372,7 +372,7 @@ New to Markdown? Here are the most common issues and how to fix them:
 | Bold | ⌘ + B | Ctrl + B |
 | Italic | ⌘ + I | Ctrl + I |
 | Link | ⌘ + K | Ctrl + K |
-| Inline Code | ⌘ + E | Ctrl + E |
+| Inline Code | ⌘ + \` | Ctrl + \` |
 | Headings | ⌘ + 1-6 | Ctrl + 1-6 |
 | Insert Table | ⌘ + ⌥ + T | Ctrl + Alt + T |
 | Toggle Scroll Sync | ⌘ + \\ | Ctrl + \\ |
