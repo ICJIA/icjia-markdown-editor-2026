@@ -61,7 +61,7 @@ And it lets a visitor replay the attacks from the November 2026 red/blue exercis
 - **Formatting toolbar and keyboard shortcuts** for bold, italic, code, headings, quotes, lists, links and rules, with undo/redo and find and replace
 - **Table builder** - a visual grid that writes the markdown table for you (⌘/Ctrl+Alt+T)
 - **Research notation** - footnotes with automatic numbering and back-references, KaTeX math (inline and block), `~~strikethrough~~`, `==highlight==`, `++inserted++`, task lists, and syntax highlighting for 18 languages including R, Stata, SAS, SQL and Python
-- **Guided tour** - introduction slides and a 21-step walkthrough, run once for a new visitor and restartable at any time; the built-in tutorial can be cleared with one button and brought back from the status bar
+- **Guided tour** - introduction slides and a 21-step walkthrough, opened from the status bar or with a link to `/?tour=start`; the built-in tutorial can be cleared with one button and brought back from the status bar
 
 ### Staying oriented in a long document
 
@@ -365,8 +365,10 @@ anything you would rather not disclose publicly.
 The application includes an interactive guided tour with a welcome screen that introduces users to all major features. The tour is:
 
 - **WCAG 2.1 AA Compliant** - Full keyboard navigation (←/→/Esc), screen reader announcements, AA contrast ratios
-- **Welcome Screen** - Professional welcome modal with ICJIA logo for first-time users
-- **Runs Once by Default** - Automatically starts for first-time visitors
+- **Opened Only on Request** - It never opens by itself. The **Take Guided Tour** button in the status bar opens it, and so does a link to `https://markdown.icjia.cloud/?tour=start`, for an email or a help page
+- **Welcome Screen** - Welcome modal with ICJIA logo, shown before the first step
+- **Can Be Ruled Out by Link** - `/?tour=false` marks the tour as seen in that browser. It matters only if automatic opening (`autoStart` in `app/config/tour.ts`) is ever turned on again
+- **Keyboard Returns Where It Was** - Closing the tour gives focus back to the button that opened it
 - **Cancellable Anytime** - Users can skip with a button or press Escape
 - **Manually Restartable** - Click the Tour button in the status bar to see the full experience again
 - **Modern Design** - Pill-shaped progress indicator (e.g., "1 / 21") with proper spacing and contrast
@@ -725,7 +727,7 @@ A phase-by-phase record of what has been built. For what changed in each release
 | Status | Feature                                                                 |
 | :----: | :---------------------------------------------------------------------- |
 |   ✅   | Guided tour/onboarding module (WCAG 2.1 AA compliant, 21 steps)         |
-|   ✅   | Welcome screen with ICJIA logo (first-time users + manual tour trigger) |
+|   ✅   | Welcome screen with ICJIA logo (opened from the Tour button or `/?tour=start`) |
 |   ✅   | Tour progress indicator with modern pill design and WCAG AA contrast    |
 |   ✅   | Reusable tour module architecture for other projects                    |
 |   ✅   | Safari localStorage compatibility fix                                   |

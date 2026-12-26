@@ -36,6 +36,7 @@
  * ```
  */
 
+import { openedAddress } from '~/utils/opened-address'
 import {
   AUTOSAVE_KEY,
   AUTOSAVE_VERSION,
@@ -118,21 +119,10 @@ const lastSaveRefused = ref(false)
  */
 const isRecoveryMode = ref(false)
 
-/**
- * Whether this page load asked for recovery mode.
- *
- * Reads the URL the browser actually navigated to, from the Navigation Timing
- * entry, rather than `location.search`. While Nuxt hydrates a prerendered page
- * its router briefly rewrites the address bar to the prerendered path — without
- * the query string — and puts it back a moment later. Auto-save initializes
- * inside that window, so `location.search` is empty exactly when it is read.
- * The navigation entry is fixed for the life of the page.
- */
+/** Whether this page load asked for recovery mode. */
 function openedInRecoveryMode(): boolean {
-  const entry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
-  const url = entry?.name || window.location.href
   try {
-    return new URL(url).searchParams.has('recover')
+    return openedAddress().searchParams.has('recover')
   } catch {
     return false
   }

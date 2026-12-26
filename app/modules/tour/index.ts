@@ -20,6 +20,9 @@ export type {
   UseTourReturn
 } from './types'
 
+// What the page's address asks of the tour
+export { tourRequest, type TourRequest } from './tour-request'
+
 // Composables
 export { useTour } from './composables/useTour'
 

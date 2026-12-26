@@ -5,12 +5,14 @@
  */
 
 import { useTour } from '~/modules/tour/composables/useTour'
+import { tourRequest } from '~/modules/tour/tour-request'
 import TourOverlay from '~/modules/tour/components/TourOverlay.vue'
 import TourWelcome from '~/modules/tour/components/TourWelcome.vue'
 import TourIntro from '~/modules/tour/components/TourIntro.vue'
 import { tourConfig } from '~/config/tour'
+import { openedAddress } from '~/utils/opened-address'
 
-const TOUR_SKIP_MESSAGE = 'Tour skipped. You can start it anytime from the Tour button in the header.'
+const TOUR_SKIP_MESSAGE = 'Tour skipped. You can start it anytime from the Tour button in the status bar.'
 
 // Page meta for SEO and accessibility
 useHead({
@@ -29,8 +31,32 @@ const { announce } = useAccessibility()
 // Initialize tour
 const tour = useTour(tourConfig)
 
-// Welcome modal state - shown for first-time users
+// Whether what the address asks of the tour has been acted on
+const addressRead = useState('tour-address-read', () => false)
+
+// Welcome modal state - shown when the tour is asked for
 const showWelcome = ref(false)
+
+// What had the keyboard when the welcome modal was asked for
+let opener: HTMLElement | null = null
+
+function openWelcome() {
+  opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+    ? document.activeElement
+    : null
+  showWelcome.value = true
+}
+
+/**
+ * Gives the keyboard back to what opened the tour or, when a link did, to the
+ * Tour button. After nextTick: until then the page behind the modal is inert
+ * and cannot take focus.
+ */
+async function returnFocus() {
+  await nextTick()
+  const target = opener?.isConnected ? opener : document.querySelector<HTMLElement>('[data-tour="tour-button"]')
+  target?.focus()
+}
 
 // Intro slides state - shown after welcome, before tour
 const showIntro = ref(false)
@@ -41,11 +67,19 @@ onMounted(() => {
     announce('ICJIA Markdown Editor 2.0 ready. Press Tab to navigate to the editor.')
   }, 100)
   
-  // Show welcome modal for first-time users instead of auto-starting tour
-  if (tour.autoStart && !tour.hasCompletedTour.value) {
-    setTimeout(() => {
-      showWelcome.value = true
-    }, tour.autoStartDelay)
+  // The tour opens when it is asked for: by its button, or by a link to
+  // /?tour=start. /?tour=false counts as having seen it. It opens by itself on
+  // a first visit only if tourConfig.autoStart says so.
+  // Read once per page load: coming back here from Technical Details does not
+  // open it again.
+  const request = addressRead.value ? null : tourRequest(openedAddress().search)
+  addressRead.value = true
+  if (request === 'start') {
+    openWelcome()
+  } else if (request === 'dismiss') {
+    tour.markAsSeen()
+  } else if (tour.autoStart && !tour.hasCompletedTour.value) {
+    setTimeout(openWelcome, tour.autoStartDelay)
   }
 })
 
@@ -62,7 +96,9 @@ function handleWelcomeStart() {
 function handleIntroNext() {
   showIntro.value = false
   // Small delay to let the intro modal fade out
-  setTimeout(() => {
+  setTimeout(async () => {
+    // The tour hands the keyboard back, when it ends, to what has it now.
+    await returnFocus()
     tour.start()
   }, 100)
 }
@@ -70,6 +106,7 @@ function handleIntroNext() {
 // Handle intro slides - user wants to skip tour
 function handleIntroSkip() {
   showIntro.value = false
+  returnFocus()
   // Mark as seen so we don't ask again (uses explicit localStorage write for Safari)
   tour.markAsSeen()
   announce(TOUR_SKIP_MESSAGE)
@@ -78,21 +115,22 @@ function handleIntroSkip() {
 // Handle welcome modal - user wants to skip tour
 function handleWelcomeSkip() {
   showWelcome.value = false
+  returnFocus()
   // Mark as seen so we don't ask again (uses explicit localStorage write for Safari)
   tour.markAsSeen()
   announce(TOUR_SKIP_MESSAGE)
 }
 
-// Handle tour start from header button (manual trigger)
+// Handle tour start from the status bar button
 // Shows welcome screen first, then starts tour
 function handleStartTour() {
-  showWelcome.value = true
+  openWelcome()
 }
 
 // Reset tour completion and show welcome again (for Tutorial button)
 function handleResetTour() {
   tour.resetCompletion()
-  showWelcome.value = true
+  openWelcome()
 }
 
 // Provide tour functions to child components
@@ -125,7 +163,7 @@ const isAnyModalOpen = computed(() => isToolsModalOpen.value || isDownloadModalO
     <DownloadModal />
     <ConversionToolsModal />
     
-    <!-- Guided Tour Welcome Modal (first-time users) -->
+    <!-- Guided Tour Welcome Modal (from the Tour button, or /?tour=start) -->
     <TourWelcome
       :is-visible="showWelcome"
       @start-tour="handleWelcomeStart"

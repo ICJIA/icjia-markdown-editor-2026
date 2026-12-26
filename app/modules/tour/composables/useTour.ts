@@ -241,7 +241,7 @@ export function useTour(config: TourConfig): UseTourReturn {
     markAsSeen()
     currentStepIndex.value = -1
     restoreFocus()
-    announce('Tour cancelled. You can restart it anytime from the Tour button in the header.')
+    announce('Tour cancelled. You can restart it anytime from the Tour button in the status bar.')
   }
   
   /**

@@ -496,7 +496,8 @@ function setupScrollSync(): void {
   gap: 0.75rem;
 }
 
-/* Tour button - blue gradient style */
+/* Tour button - blue gradient style. White on every part of it is at least 7:1
+   (WCAG AAA); axe-core cannot measure text on a gradient, a browser test does. */
 .tour-button {
   display: inline-flex;
   align-items: center;
@@ -505,7 +506,7 @@ function setupScrollSync(): void {
   font-size: 0.75rem;
   font-weight: 600;
   color: #ffffff;
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
   border: none;
   border-radius: 0.25rem;
   cursor: pointer;
@@ -516,7 +517,7 @@ function setupScrollSync(): void {
 }
 
 .tour-button:hover {
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  background: linear-gradient(135deg, #1e3a8a 0%, #172554 100%);
   box-shadow: 
     0 2px 6px rgba(59, 130, 246, 0.4),
     0 4px 8px -2px rgba(59, 130, 246, 0.3);

@@ -412,3 +412,99 @@ test.describe('a file that cannot be opened', () => {
     await expect(viewMode).toBeFocused()
   })
 })
+
+test.describe('the guided tour opens only when it is asked for', () => {
+  const welcome = '.welcome-dialog'
+  // tourConfig.autoStartDelay is how long an automatic start would take.
+  const pastAnyAutoStart = tourConfig.autoStartDelay + 1500
+
+  test('a first visit opens on the editor, with nothing in front of it', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('.preview-content').waitFor()
+    await page.waitForTimeout(pastAnyAutoStart)
+    await expect(page.locator(welcome)).toHaveCount(0)
+    await expect(page.locator('main')).not.toHaveAttribute('inert')
+    await expect(page.locator('[data-tour="tour-button"]')).toBeVisible()
+  })
+
+  test('the Tour button opens it, and closing it returns the keyboard to that button', async ({ page }) => {
+    await page.goto('/')
+    const button = page.locator('[data-tour="tour-button"]')
+    await button.click()
+    await expect(page.locator(welcome)).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(page.locator(welcome)).toHaveCount(0)
+    await expect(button).toBeFocused()
+  })
+
+  test('/?tour=start opens it, also for someone who has seen it', async ({ page }) => {
+    await seedDraft(page, null)
+    await page.goto('/?tour=start')
+    await expect(page.locator(welcome)).toBeFocused()
+    await page.getByRole('button', { name: /No thanks/ }).click()
+    await expect(page.locator(welcome)).toHaveCount(0)
+    await expect(page.locator('[data-tour="tour-button"]')).toBeFocused()
+  })
+
+  test('/?tour=false keeps it closed, and that is remembered', async ({ page }) => {
+    await page.goto('/?tour=false')
+    await page.locator('.preview-content').waitFor()
+    await page.waitForTimeout(pastAnyAutoStart)
+    await expect(page.locator(welcome)).toHaveCount(0)
+    expect(await page.evaluate(key => localStorage.getItem(key), `${tourConfig.storageKeyPrefix}-v${tourConfig.version}`)).toBe('true')
+  })
+
+  test('the tour, once finished or closed, gives the keyboard back to its button', async ({ page }) => {
+    await page.goto('/?tour=start')
+    await page.locator(welcome).getByRole('button', { name: 'Start' }).click()
+    // The second box opens a moment after the first has closed.
+    await expect(page.locator('.intro-dialog')).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('main')).not.toHaveAttribute('inert')
+    await expect(page.locator('[data-tour="tour-button"]')).toBeFocused()
+  })
+
+  test('a link that opened the tour does not open it again on the way back from another page', async ({ page }) => {
+    await page.goto('/?tour=start')
+    await expect(page.locator(welcome)).toBeFocused()
+    await page.keyboard.press('Escape')
+    await page.evaluate(() => (window as unknown as { useNuxtApp: () => { $router: { push: (to: string) => Promise<unknown> } } }).useNuxtApp().$router.push('/technical-details'))
+    await expect(page).toHaveURL(/technical-details/)
+    await page.goBack()
+    await page.locator('.preview-content').waitFor()
+    await page.waitForTimeout(pastAnyAutoStart)
+    await expect(page.locator(welcome)).toHaveCount(0)
+  })
+
+  // axe-core cannot judge text on a gradient, so this one is worked out here:
+  // white text against every colour the gradient runs between, at rest and
+  // under the pointer.
+  test('the Tour button is readable on every part of its gradient (AAA, 7:1)', async ({ page }) => {
+    await openEditorWith(page, 'x')
+    const button = page.locator('[data-tour="tour-button"]')
+    const ratios = () => button.evaluate((el) => {
+      const light = (rgb: number[]) => {
+        const [r, g, b] = rgb.map(v => v / 255).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+      }
+      const numbers = (colour: string) => colour.match(/\d+(\.\d+)?/g)!.slice(0, 3).map(Number)
+      const style = getComputedStyle(el)
+      const text = light(numbers(style.color))
+      return style.backgroundImage.match(/rgb\([^)]+\)/g)!.map(stop => (text + 0.05) / (light(numbers(stop)) + 0.05))
+    })
+    expect(Math.min(...await ratios())).toBeGreaterThanOrEqual(7)
+    await button.hover()
+    expect(Math.min(...await ratios())).toBeGreaterThanOrEqual(7)
+  })
+
+  for (const scheme of ['dark', 'light']) {
+    test(`the welcome box passes WCAG 2.1 A and AA (${scheme})`, async ({ page }) => {
+      await page.addInitScript(mode => localStorage.setItem('nuxt-color-mode', mode), scheme)
+      await page.goto('/?tour=start')
+      await expect(page.locator(welcome)).toBeFocused()
+      await page.waitForTimeout(500) // its fade-in; a half-drawn box has false contrast
+      const { violations } = await new AxeBuilder({ page }).include(welcome).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+      expect(violations.map(v => `${v.id}: ${v.nodes.map(n => n.target).join(', ')}`)).toEqual([])
+    })
+  }
+})
