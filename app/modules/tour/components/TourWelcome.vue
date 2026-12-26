@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Tour Welcome Component
- * @description Displays an intro modal asking first-time users if they want to take the guided tour.
+ * @description Displays an intro modal asking whether the reader wants to take the guided tour.
  * WCAG 2.1 AA compliant with focus trap and screen reader support.
  * 
  * @module modules/tour/components/TourWelcome

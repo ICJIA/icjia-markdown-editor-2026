@@ -37,13 +37,15 @@ export const tourConfig: TourConfig = {
   version: 8,
 
   /**
-   * Auto-start the tour for first-time visitors.
-   * They can still cancel immediately if they prefer.
+   * Whether the tour opens by itself on a first visit. It does not: a box
+   * nobody asked for interrupts everyone, people using a screen reader or only
+   * a keyboard most of all. The Tour button opens it, and so does a link to
+   * /?tour=start.
    */
-  autoStart: true,
+  autoStart: false,
 
   /**
-   * Delay before auto-starting (ms).
+   * Delay before auto-starting (ms), when autoStart is on.
    * Allows the UI to fully render before showing the tour.
    */
   autoStartDelay: 1000,

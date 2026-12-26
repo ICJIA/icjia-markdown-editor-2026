@@ -5,6 +5,23 @@ All notable changes to ICJIA Markdown Editor 2.0 will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.13.0] - 2026-12-26
+
+### Changed
+
+- **The guided tour no longer opens by itself.** A first visit now opens on the editor, with nothing in front of it. The tour opens from **Take Guided Tour** in the status bar, as before.
+
+### Added
+
+- **A link that opens the tour:** `/?tour=start`, for an email or a help page. It works for someone who has already seen the tour.
+- **`/?tour=false`** marks the tour as seen in that browser. It matters only if automatic opening is ever turned on again (`autoStart` in `app/config/tour.ts`).
+
+### Fixed
+
+- **Closing the tour lost the keyboard's place.** Focus now returns to the button that opened the tour or, when a link opened it, to the Tour button.
+- **"Take Guided Tour" was too pale to read comfortably.** Where its white text sits, it measured as little as 4.42:1 against the blue, and WCAG AA asks for 4.5:1. The blue is darker now, and the text is at least 7:1 on every part of it, which is AAA. axe-core cannot measure text on a gradient, so the audits had not reported it; a browser test now works it out.
+- The message read to screen readers when the tour is closed said its button is in the header. It is in the status bar.
+
 ## [1.12.2] - 2026-12-16
 
 ### Fixed
